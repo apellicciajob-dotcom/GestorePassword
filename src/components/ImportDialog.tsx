@@ -61,7 +61,7 @@ export default function ImportDialog({
     if (r.error !== undefined) return setError(r.error);
     if (r.data.opened)
       setInfo(
-        'Modello aperto. Compilalo, salvalo come CSV e poi importalo da qui. Il file temporaneo viene cancellato alla chiusura dell’app.',
+        'Modello aperto. Compilalo, salvalo (va bene anche come .xlsx) e poi importalo da qui. Il file temporaneo viene cancellato alla chiusura dell’app.',
       );
     else setError(r.data.message ?? `Apri il file a mano: ${r.data.path}`);
   }
@@ -87,12 +87,17 @@ export default function ImportDialog({
         aria-modal="true"
         aria-labelledby="import-title"
       >
-        <DialogHead id="import-title" title="Importa da CSV" onClose={close} disabled={busy} />
+        <DialogHead
+          id="import-title"
+          title="Importa da CSV o Excel"
+          onClose={close}
+          disabled={busy}
+        />
         {!preview ? (
           <>
             <p>
-              Scegli il file esportato da Chrome, Edge o Firefox (o compilato con il nostro
-              modello). Prima di importare vedrai un riepilogo: nulla viene salvato finché non
+              Scegli il file esportato da Chrome, Edge o Firefox, oppure il modello compilato (CSV o
+              Excel .xlsx). Prima di importare vedrai un riepilogo: nulla viene salvato finché non
               confermi.
             </p>
             <p className="muted small-text">
@@ -143,7 +148,7 @@ export default function ImportDialog({
                 <button
                   className="btn primary"
                   onClick={openTemplate}
-                  data-tip="Apre subito il modello con Excel (o il programma predefinito per i CSV), senza scegliere dove salvarlo. Il file temporaneo si cancella alla chiusura dell’app."
+                  data-tip="Apre subito il modello come file Excel (.xlsx), con le colonne già separate, senza scegliere dove salvarlo. Il file temporaneo si cancella alla chiusura dell’app."
                 >
                   Apri modello con Excel
                 </button>

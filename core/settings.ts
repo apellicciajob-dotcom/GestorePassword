@@ -10,6 +10,8 @@ export interface Settings {
   expiryWarningDays: number;
   /** Scorciatoia globale che blocca subito il vault (formato Electron, es. "Ctrl+Alt+L"); "" = disattivata. */
   lockShortcut: string;
+  /** Cartella in cui si apre il salvataggio dei backup; vuota = cartella Download di Windows. */
+  backupDir: string;
 }
 
 /** Valori ammessi per il blocco automatico, in secondi (0 = mai). */
@@ -25,7 +27,19 @@ export const DEFAULT_SETTINGS: Settings = {
   lockOnMinimize: false,
   expiryWarningDays: 30,
   lockShortcut: DEFAULT_LOCK_SHORTCUT,
+  backupDir: '',
 };
+
+export const BACKUP_DIR_MAX = 500;
+
+/** Percorso assoluto (unità C:, percorso di rete UNC o radice /) oppure vuoto (= Download). */
+export function isValidBackupDir(s: unknown): s is string {
+  if (s === '') return true;
+  if (typeof s !== 'string' || s.length > BACKUP_DIR_MAX || s.includes(String.fromCharCode(0))) {
+    return false;
+  }
+  return /^([A-Za-z]:[/\x5c]|\x5c\x5c[^/\x5c]|\/)/.test(s);
+}
 
 const MODIFIERS = new Set(['Ctrl', 'Alt', 'Shift', 'Super']);
 const KEY = /^([A-Z0-9]|F([1-9]|1[0-9]|2[0-4]))$/;
@@ -74,11 +88,15 @@ export function mergeSettings(
       'Scorciatoia non valida: usa almeno Ctrl, Alt o Super più una lettera, una cifra o un tasto F (es. Ctrl+Alt+L).',
     );
   }
+  if (!isValidBackupDir(next.backupDir)) {
+    throw new VaultError('INVALID_INPUT', 'La cartella predefinita per i backup non è valida.');
+  }
   return {
     autoLockSeconds: m,
     lockOnMinimize: next.lockOnMinimize,
     expiryWarningDays: d,
     lockShortcut: sc,
+    backupDir: next.backupDir,
   };
 }
 

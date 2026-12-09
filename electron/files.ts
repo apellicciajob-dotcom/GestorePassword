@@ -3,7 +3,14 @@ import { app, dialog, shell, type BrowserWindow } from 'electron';
 import { BACKUP_EXTENSION } from '../core';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { cleanTemplateDir, openTemplateFile, type TemplateOpenResult } from './template-file';
+import { resolveBackupStart } from './backup-dir';
+import { xlsxToCsvText } from './xlsx';
+import {
+  TEMPLATE_XLSX_FILE_NAME,
+  cleanTemplateDir,
+  openTemplateFile,
+  type TemplateOpenResult,
+} from './template-file';
 
 /** Cartella temporanea del modello CSV aperto con Excel. */
 export const templateDir = (): string => path.join(app.getPath('temp'), 'ApexVault Advance');
@@ -17,14 +24,16 @@ const MAX_BACKUP_BYTES = 64 * 1024 * 1024;
 export const MAX_CSV_BYTES = 10 * 1024 * 1024;
 
 export interface FilePort {
-  /** Selettore di un CSV; null se l'utente annulla. */
+  /** Selettore di un CSV o di un file Excel (.xlsx), già convertito in testo; null se l'utente annulla. */
   pickCsv(): Promise<{ name: string; text: string } | null>;
   /** Salvataggio di un CSV; false se l'utente annulla. */
   saveCsv(defaultName: string, text: string): Promise<boolean>;
-  /** Scrive il modello in una cartella temporanea e lo apre con il programma predefinito per i .csv. */
-  openTemplate(text: string): Promise<TemplateOpenResult>;
+  /** Scrive il modello Excel in una cartella temporanea e lo apre con il programma predefinito. */
+  openTemplate(bytes: Uint8Array): Promise<TemplateOpenResult>;
+  /** Selettore di cartella (per la cartella predefinita dei backup); null se annulla. */
+  pickFolder(startDir: string): Promise<string | null>;
   /** Dove salvare il backup: l'utente sceglie liberamente cartella e nome. Restituisce il percorso o null se annulla. */
-  saveBackup(defaultName: string, bytes: Uint8Array): Promise<string | null>;
+  saveBackup(defaultName: string, bytes: Uint8Array, defaultDir: string): Promise<string | null>;
   /** Selettore di un file .vpbackup; null se annulla. */
   pickBackup(): Promise<{ name: string; bytes: Uint8Array } | null>;
   /** Apre nel browser predefinito la ricerca web di `text` (solo https verso il motore di ricerca). */
@@ -36,9 +45,9 @@ export function createFilePort(getWindow: () => BrowserWindow | null): FilePort 
     async pickCsv() {
       const win = getWindow();
       const options = {
-        title: 'Importa da CSV',
+        title: 'Importa da CSV o Excel',
         properties: ['openFile' as const],
-        filters: [{ name: 'File CSV', extensions: ['csv', 'txt'] }],
+        filters: [{ name: 'File CSV o Excel', extensions: ['csv', 'txt', 'xlsx'] }],
       };
       const r = win
         ? await dialog.showOpenDialog(win, options)
@@ -47,7 +56,11 @@ export function createFilePort(getWindow: () => BrowserWindow | null): FilePort 
       if (r.canceled || !file) return null;
       const stat = await fs.stat(file);
       if (stat.size > MAX_CSV_BYTES) throw new Error('File troppo grande (massimo 10 MB).');
-      return { name: path.basename(file), text: await fs.readFile(file, 'utf8') };
+      const name = path.basename(file);
+      if (file.toLowerCase().endsWith('.xlsx')) {
+        return { name, text: xlsxToCsvText(new Uint8Array(await fs.readFile(file))) };
+      }
+      return { name, text: await fs.readFile(file, 'utf8') };
     },
     async saveCsv(defaultName, text) {
       const win = getWindow();
@@ -64,12 +77,38 @@ export function createFilePort(getWindow: () => BrowserWindow | null): FilePort 
       await fs.writeFile(r.filePath, text, 'utf8');
       return true;
     },
-    openTemplate: (text) => openTemplateFile(templateDir(), text, (f) => shell.openPath(f)),
-    async saveBackup(defaultName, bytes) {
+    openTemplate: (bytes) =>
+      openTemplateFile(templateDir(), bytes, (f) => shell.openPath(f), TEMPLATE_XLSX_FILE_NAME),
+    async pickFolder(startDir) {
       const win = getWindow();
       const options = {
+        title: 'Scegli la cartella predefinita per i backup',
+        defaultPath: startDir || app.getPath('downloads'),
+        properties: ['openDirectory' as const, 'createDirectory' as const],
+      };
+      const r = win
+        ? await dialog.showOpenDialog(win, options)
+        : await dialog.showOpenDialog(options);
+      return r.canceled ? null : (r.filePaths[0] ?? null);
+    },
+    async saveBackup(defaultName, bytes, defaultDir) {
+      const win = getWindow();
+      const start = await resolveBackupStart(defaultDir, app.getPath('downloads'));
+      if (start.missing !== null) {
+        // La cartella predefinita non c'è più (es. disco rimosso): lo si dice chiaramente prima di proseguire.
+        const note = {
+          type: 'warning' as const,
+          title: 'Cartella dei backup non trovata',
+          message: 'La cartella predefinita per i backup non esiste più.',
+          detail: `${start.missing}\n\nPotrebbe essere un disco rimosso o una cartella eliminata. Scegli ora dove salvare: partirò da ${start.dir}. Puoi cambiare la cartella predefinita da Impostazioni.`,
+          buttons: ['Continua'],
+        };
+        if (win) await dialog.showMessageBox(win, note);
+        else await dialog.showMessageBox(note);
+      }
+      const options = {
         title: 'Salva il backup cifrato',
-        defaultPath: path.join(app.getPath('documents'), defaultName),
+        defaultPath: path.join(start.dir, defaultName),
         buttonLabel: 'Salva backup',
         filters: [{ name: 'Backup ApexVault Advance', extensions: [BACKUP_EXTENSION] }],
         properties: ['showOverwriteConfirmation' as const, 'createDirectory' as const],

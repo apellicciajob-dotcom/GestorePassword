@@ -7,6 +7,7 @@
 import { app, ipcMain, type IpcMainInvokeEvent } from 'electron';
 import type { ApiResult, EntryInput, Settings } from '../core';
 import { csvTemplate } from '../core';
+import { buildTemplateXlsx } from './xlsx';
 import { AppError, describeError } from './errors';
 import type { FilePort } from './files';
 import type { VaultService } from './vault-service';
@@ -112,10 +113,15 @@ export function registerIpc(
     return null;
   });
   handle('import:template', () => files.saveCsv('modello-importazione.csv', csvTemplate()));
-  handle('import:openTemplate', () => files.openTemplate(csvTemplate()));
+  handle('import:openTemplate', () => files.openTemplate(buildTemplateXlsx()));
+  handle('settings:pickBackupDir', () => files.pickFolder(service.getSettings().backupDir));
   handle('backup:export', async (password: unknown) => {
     const { bytes, entries } = await service.createBackup(str(password, 'Password', 1000));
-    const location = await files.saveBackup(service.backupFileName(), bytes);
+    const location = await files.saveBackup(
+      service.backupFileName(),
+      bytes,
+      service.getSettings().backupDir,
+    );
     return { saved: location !== null, location: location ?? undefined, entries };
   });
   handle('backup:pick', async () => {

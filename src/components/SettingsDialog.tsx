@@ -25,6 +25,7 @@ export default function SettingsDialog({
   const [onMinimize, setOnMinimize] = useState(false);
   const [warnDays, setWarnDays] = useState<number | null>(null);
   const [shortcut, setShortcut] = useState<string | null>(null);
+  const [backupDir, setBackupDir] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -38,6 +39,7 @@ export default function SettingsDialog({
         setOnMinimize(r.data.lockOnMinimize);
         setWarnDays(r.data.expiryWarningDays);
         setShortcut(r.data.lockShortcut);
+        setBackupDir(r.data.backupDir);
       }
     });
     return () => {
@@ -53,7 +55,7 @@ export default function SettingsDialog({
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    if (seconds === null || warnDays === null || shortcut === null) return;
+    if (seconds === null || warnDays === null || shortcut === null || backupDir === null) return;
     setBusy(true);
     setError('');
     const r = await run(
@@ -62,6 +64,7 @@ export default function SettingsDialog({
         lockOnMinimize: onMinimize,
         expiryWarningDays: warnDays,
         lockShortcut: shortcut,
+        backupDir,
       }),
     );
     setBusy(false);
@@ -140,6 +143,43 @@ export default function SettingsDialog({
           />
         </div>
         {shortcut !== null && <ShortcutField value={shortcut} onChange={setShortcut} />}
+        {backupDir !== null && (
+          <div className="field">
+            <label htmlFor="backup-dir">
+              Cartella predefinita per i backup
+              <Info text="Quando esporti un backup, la finestra di salvataggio si apre direttamente qui, con il nome del file già pronto. Se non scegli nulla si usa la cartella Download di Windows." />
+            </label>
+            <div className="input-group">
+              <input
+                id="backup-dir"
+                readOnly
+                value={backupDir === '' ? 'Download di Windows (predefinita)' : backupDir}
+                title={backupDir}
+              />
+              <button
+                type="button"
+                className="btn small"
+                data-tip="Scegli la cartella (anche su un altro disco o sul NAS) in cui salvare di solito i backup"
+                onClick={async () => {
+                  const r = await run(api.pickBackupFolder());
+                  if (r.error !== undefined) setError(r.error);
+                  else if (r.data) setBackupDir(r.data);
+                }}
+              >
+                Scegli…
+              </button>
+              <button
+                type="button"
+                className="btn ghost small"
+                disabled={backupDir === ''}
+                data-tip="Torna alla cartella Download di Windows"
+                onClick={() => setBackupDir('')}
+              >
+                Predefinita
+              </button>
+            </div>
+          </div>
+        )}
         <p className="muted small-text">
           Il timer di inattività continua anche con la finestra minimizzata (predefinito 5 minuti).
           Il vault si blocca anche quando blocchi Windows o il PC va in sospensione. Al blocco
@@ -157,7 +197,13 @@ export default function SettingsDialog({
           </button>
           <button
             className="btn primary"
-            disabled={busy || seconds === null || warnDays === null || shortcut === null}
+            disabled={
+              busy ||
+              seconds === null ||
+              warnDays === null ||
+              shortcut === null ||
+              backupDir === null
+            }
             data-tip="Applica e salva le impostazioni"
           >
             Salva

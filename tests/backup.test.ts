@@ -152,7 +152,7 @@ describe('backup e ripristino nel servizio', () => {
     const { bytes, entries } = await svc.createBackup(PW);
     expect(entries).toBe(1);
     expect(dec(bytes)).not.toContain('Gmail');
-    expect(svc.backupFileName()).toMatch(/^vaultpersonale-2026-12-\d\d\.vpbackup$/);
+    expect(svc.backupFileName()).toMatch(/^ApexVault-Backup-2026-12-\d\d\.vpbackup$/);
   });
   it('password del master sbagliata ripetutamente: blocco temporaneo come allo sblocco', async () => {
     const { svc } = await ready();

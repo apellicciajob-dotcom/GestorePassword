@@ -766,11 +766,11 @@ export class VaultService {
     }
   }
 
-  /** Nome file proposto: vaultpersonale-AAAA-MM-GG.vpbackup (data locale). */
+  /** Nome file proposto: ApexVault-Backup-AAAA-MM-GG.vpbackup (data locale). */
   backupFileName(): string {
     const d = new Date(this.now());
     const p = (n: number) => String(n).padStart(2, '0');
-    return `vaultpersonale-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.${BACKUP_EXTENSION}`;
+    return `ApexVault-Backup-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.${BACKUP_EXTENSION}`;
   }
 
   /**

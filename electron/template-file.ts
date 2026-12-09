@@ -7,6 +7,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 
 export const TEMPLATE_FILE_NAME = 'modello-importazione.csv';
+export const TEMPLATE_XLSX_FILE_NAME = 'modello-importazione.xlsx';
 
 export interface TemplateOpenResult {
   opened: boolean;
@@ -15,15 +16,16 @@ export interface TemplateOpenResult {
   message?: string;
 }
 
-/** Scrive il modello in `dir` (creata se manca) e lo apre con `open` (come shell.openPath: '' = ok). */
+/** Scrive il modello (testo o byte) in `dir` (creata se manca) e lo apre con `open` (come shell.openPath: '' = ok). */
 export async function openTemplateFile(
   dir: string,
-  text: string,
+  content: string | Uint8Array,
   open: (file: string) => Promise<string>,
+  fileName: string = TEMPLATE_FILE_NAME,
 ): Promise<TemplateOpenResult> {
   await fs.mkdir(dir, { recursive: true });
-  const file = path.join(dir, TEMPLATE_FILE_NAME);
-  await fs.writeFile(file, text, 'utf8');
+  const file = path.join(dir, fileName);
+  await fs.writeFile(file, content);
   let error: string;
   try {
     error = await open(file);
@@ -34,7 +36,7 @@ export async function openTemplateFile(
     return {
       opened: false,
       path: file,
-      message: `Non sono riuscito ad aprire il modello: forse nessun programma è associato ai file .csv. Il file si trova qui: ${file}`,
+      message: `Non sono riuscito ad aprire il modello: forse nessun programma è associato a questo tipo di file. Il file si trova qui: ${file}`,
     };
   }
   return { opened: true, path: file };
