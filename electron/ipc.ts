@@ -112,6 +112,27 @@ export function registerIpc(
     return null;
   });
   handle('import:template', () => files.saveCsv('modello-importazione.csv', csvTemplate()));
+  handle('backup:export', async (password: unknown) => {
+    const { bytes, entries } = await service.createBackup(str(password, 'Password', 1000));
+    const location = await files.saveBackup(service.backupFileName(), bytes);
+    return { saved: location !== null, location: location ?? undefined, entries };
+  });
+  handle('backup:pick', async () => {
+    const f = await files.pickBackup();
+    if (!f) return null;
+    service.stageBackup(f.name, f.bytes);
+    return { fileName: f.name };
+  });
+  handle('backup:preview', (password: unknown) =>
+    service.previewBackup(str(password, 'Password', 1000)),
+  );
+  handle('backup:confirm', (mode: unknown) =>
+    service.confirmRestore(str(mode, 'Modalità', 20) as 'merge'),
+  );
+  handle('backup:cancel', () => {
+    service.cancelRestore();
+    return null;
+  });
   handle('web:search', async (text: unknown) => {
     await files.openWebSearch(str(text, 'Testo', 200));
     return null;

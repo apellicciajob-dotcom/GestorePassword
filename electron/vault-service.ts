@@ -6,7 +6,12 @@
 import {
   DEFAULT_SETTINGS,
   TRASH_MS,
+  BACKUP_EXTENSION,
   createEntry,
+  mergeBackup,
+  openBackup,
+  sealBackup,
+  type RestorePreview,
   fold,
   isTrashed,
   normalizeInput,
@@ -86,6 +91,9 @@ export class VaultService {
   private vault: UnlockedVault | null = null;
   private data: VaultData | null = null;
   /** Importazione CSV in attesa di conferma (solo in memoria, azzerata al blocco). */
+  /** Backup scelto e (dopo la password) decifrato, in attesa di conferma: solo in memoria. */
+  private stagedBackup: { fileName: string; bytes: Uint8Array } | null = null;
+  private pendingRestore: { fileName: string; createdAt: number; data: VaultData } | null = null;
   private pendingImport: { records: CsvRecord[]; fileName: string } | null = null;
   private pending: { vault: UnlockedVault; fileBytes: Uint8Array; data: VaultData } | null = null;
   private failures = 0;
@@ -282,6 +290,8 @@ export class VaultService {
     this.vault = null;
     this.data = null;
     this.pendingImport = null;
+    this.stagedBackup = null;
+    this.pendingRestore = null;
     this.clearClipboardNow();
   }
 
@@ -643,6 +653,150 @@ export class VaultService {
 
   cancelImport(): void {
     this.pendingImport = null;
+  }
+
+  // ---------- backup cifrato ----------
+
+  /** Controlla la master password con il vault già sbloccato (stessa protezione contro i tentativi dello sblocco). */
+  private async verifyCurrentPassword(password: string): Promise<void> {
+    this.guardAttempts();
+    const bytes = await this.o.storage.read();
+    if (!bytes) throw new AppError('WRONG_STATE', 'Nessun vault.');
+    try {
+      lockVault(await verifyPassword(bytes, String(password)));
+      this.failures = 0;
+    } catch (e) {
+      if (e instanceof VaultError && e.code === 'BAD_PASSWORD') {
+        this.registerFailure();
+        throw new AppError('BAD_PASSWORD', 'Master password errata: il backup non è stato creato.');
+      }
+      throw e;
+    }
+  }
+
+  /** Nome file proposto: vaultpersonale-AAAA-MM-GG.vpbackup (data locale). */
+  backupFileName(): string {
+    const d = new Date(this.now());
+    const p = (n: number) => String(n).padStart(2, '0');
+    return `vaultpersonale-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.${BACKUP_EXTENSION}`;
+  }
+
+  /**
+   * Crea il backup cifrato con la master password. La password va reinserita ogni volta, anche a vault
+   * sbloccato: chi trova il PC sbloccato non può portarsi via una copia del vault.
+   */
+  async createBackup(password: string): Promise<{ bytes: Uint8Array; entries: number }> {
+    const { data } = this.requireUnlocked();
+    await this.verifyCurrentPassword(password);
+    const bytes = await sealBackup(encodeVaultData(data), String(password), {
+      now: this.now(),
+      kdfN: this.o.kdfN,
+    });
+    return { bytes, entries: data.entries.length };
+  }
+
+  /** Memorizza il file scelto; la password si chiede dopo. */
+  stageBackup(fileName: string, bytes: Uint8Array): void {
+    this.requireUnlocked();
+    this.pendingRestore = null;
+    this.stagedBackup = { fileName, bytes };
+  }
+
+  /** Decifra il backup con la sua password. Non modifica il vault attuale in nessun caso. */
+  async previewBackup(password: string): Promise<RestorePreview> {
+    const { data } = this.requireUnlocked();
+    const staged = this.stagedBackup;
+    if (!staged) throw new AppError('INVALID_INPUT', 'Nessun backup scelto.');
+    let opened;
+    try {
+      opened = await openBackup(staged.bytes, String(password));
+    } catch (e) {
+      if (e instanceof VaultError) {
+        if (e.code === 'BAD_PASSWORD') {
+          throw new AppError(
+            'BACKUP_BAD_PASSWORD',
+            'Password del backup errata (oppure il file è stato modificato). Il vault attuale non è stato toccato.',
+          );
+        }
+        if (e.code === 'UNSUPPORTED') {
+          throw new AppError(
+            'BACKUP_UNSUPPORTED',
+            'Questo backup è stato creato da una versione più recente dell’app.',
+          );
+        }
+        throw new AppError(
+          'BACKUP_INVALID',
+          'Il file scelto non è un backup valido di VaultPersonale.',
+        );
+      }
+      throw e;
+    }
+    let restored: VaultData;
+    try {
+      restored = decodeVaultData(opened.plaintext).data;
+    } catch (e) {
+      if (e instanceof VaultError && e.code === 'UNSUPPORTED') {
+        throw new AppError(
+          'BACKUP_UNSUPPORTED',
+          'Questo backup è stato creato da una versione più recente dell’app.',
+        );
+      }
+      throw new AppError('BACKUP_INVALID', 'Il contenuto del backup non è valido.');
+    } finally {
+      opened.plaintext.fill(0);
+    }
+    this.pendingRestore = {
+      fileName: staged.fileName,
+      createdAt: opened.createdAt,
+      data: restored,
+    };
+    const merge = mergeBackup(data.entries, restored.entries);
+    return {
+      fileName: staged.fileName,
+      createdAt: opened.createdAt,
+      entries: restored.entries.filter((e) => !isTrashed(e)).length,
+      trashed: restored.entries.filter(isTrashed).length,
+      added: merge.added,
+      updated: merge.updated,
+      unchanged: merge.unchanged,
+    };
+  }
+
+  /**
+   * Applica il backup già decifrato. "merge" aggiunge/aggiorna senza eliminare nulla; "replace" sostituisce
+   * tutto il vault dopo aver conservato una copia del file attuale accanto ad esso.
+   */
+  async confirmRestore(
+    mode: 'merge' | 'replace',
+  ): Promise<{ added: number; updated: number; total: number }> {
+    const { data } = this.requireUnlocked();
+    const pending = this.pendingRestore;
+    if (!pending) throw new AppError('INVALID_INPUT', 'Nessun ripristino in corso.');
+    if (mode !== 'merge' && mode !== 'replace')
+      throw new AppError('INVALID_INPUT', 'Modalità non valida.');
+    const now = this.now();
+    let next: VaultData;
+    let added: number;
+    let updated = 0;
+    if (mode === 'merge') {
+      const m = mergeBackup(data.entries, pending.data.entries);
+      next = { ...data, entries: purgeExpiredTrash(m.entries, now) };
+      ({ added, updated } = m);
+    } else {
+      next = { ...data, entries: purgeExpiredTrash(pending.data.entries, now) };
+      added = next.entries.length;
+      const stamp = new Date(now).toISOString().replace(/\D/g, '').slice(2, 12);
+      await this.o.storage.snapshot?.(`prima-ripristino-${stamp}`);
+    }
+    await this.commit(next);
+    this.pendingRestore = null;
+    this.stagedBackup = null;
+    return { added, updated, total: next.entries.length };
+  }
+
+  cancelRestore(): void {
+    this.pendingRestore = null;
+    this.stagedBackup = null;
   }
 
   // ---------- appunti ----------

@@ -250,6 +250,42 @@ export function purgeExpiredTrash(entries: VaultEntry[], now: number): VaultEntr
 }
 
 // ---------------------------------------------------------------------------------------------
+// Unione con un backup
+// ---------------------------------------------------------------------------------------------
+
+/** Ultima modifica di una voce, includendo lo spostamento nel cestino. */
+const lastChange = (e: VaultEntry): number => Math.max(e.updatedAt, e.deletedAt ?? 0);
+
+export interface MergeResult {
+  entries: VaultEntry[];
+  added: number;
+  updated: number;
+  unchanged: number;
+}
+
+/**
+ * Unisce un backup al vault attuale per id: le voci mancanti si aggiungono, quelle presenti si sostituiscono solo
+ * se la copia del backup è più recente. Non elimina mai nulla di ciò che c'è già.
+ */
+export function mergeBackup(current: VaultEntry[], backup: VaultEntry[]): MergeResult {
+  const byId = new Map(current.map((e) => [e.id, e]));
+  let added = 0;
+  let updated = 0;
+  let unchanged = 0;
+  for (const b of backup) {
+    const c = byId.get(b.id);
+    if (!c) {
+      byId.set(b.id, b);
+      added++;
+    } else if (lastChange(b) > lastChange(c)) {
+      byId.set(b.id, b);
+      updated++;
+    } else unchanged++;
+  }
+  return { entries: [...byId.values()], added, updated, unchanged };
+}
+
+// ---------------------------------------------------------------------------------------------
 // Presentazione e ricerca (nulla di sensibile esce da qui)
 // ---------------------------------------------------------------------------------------------
 

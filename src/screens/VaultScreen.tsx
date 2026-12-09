@@ -15,7 +15,10 @@ import EntryDetail from '../components/EntryDetail';
 import EntryForm from '../components/EntryForm';
 import EntryList from '../components/EntryList';
 import GeneratorPanel from '../components/GeneratorPanel';
+import BackupExportDialog from '../components/BackupExportDialog';
+import DataDialog, { type DataAction } from '../components/DataDialog';
 import ImportDialog from '../components/ImportDialog';
+import RestoreDialog from '../components/RestoreDialog';
 import MissingUrlDialog from '../components/MissingUrlDialog';
 import TrashList from '../components/TrashList';
 import SecondFactorBadge from '../components/SecondFactorBadge';
@@ -50,7 +53,8 @@ export default function VaultScreen({
   const [toast, setToast] = useState('');
   const [genOpen, setGenOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
+  const [dataOpen, setDataOpen] = useState(false);
+  const [dataAction, setDataAction] = useState<DataAction | null>(null);
   const [trash, setTrash] = useState<TrashSummary[]>([]);
   const [showTrash, setShowTrash] = useState(false);
   const [warnDays, setWarnDays] = useState(30);
@@ -123,6 +127,8 @@ export default function VaultScreen({
     setMode({ kind: 'view', entry: r.data });
     setToast('Voce salvata.');
   }
+
+  const setSelectedReset = () => setMode({ kind: 'empty' });
 
   async function remove() {
     if (mode.kind !== 'view') return;
@@ -207,8 +213,8 @@ export default function VaultScreen({
         <button className="btn" onClick={() => setGenOpen((o) => !o)} aria-pressed={genOpen}>
           Generatore
         </button>
-        <button className="btn" onClick={() => setImportOpen(true)}>
-          Importa CSV
+        <button className="btn" onClick={() => setDataOpen(true)}>
+          Dati
         </button>
         <button className="btn" onClick={() => setShowTrash((v) => !v)} aria-pressed={showTrash}>
           Cestino{trash.length > 0 ? ` (${trash.length})` : ''}
@@ -419,9 +425,31 @@ export default function VaultScreen({
           }}
         />
       )}
-      {importOpen && (
+      {dataOpen && (
+        <DataDialog
+          onClose={() => setDataOpen(false)}
+          onChoose={(a) => {
+            setDataOpen(false);
+            setDataAction(a);
+          }}
+        />
+      )}
+      {dataAction === 'export' && (
+        <BackupExportDialog onClose={() => setDataAction(null)} onDone={setToast} />
+      )}
+      {dataAction === 'restore' && (
+        <RestoreDialog
+          onClose={() => setDataAction(null)}
+          onDone={(m) => {
+            setToast(m);
+            setSelectedReset();
+            void refresh();
+          }}
+        />
+      )}
+      {dataAction === 'import' && (
         <ImportDialog
-          onClose={() => setImportOpen(false)}
+          onClose={() => setDataAction(null)}
           onDone={(m) => {
             setToast(m);
             setUrlBannerHidden(false);

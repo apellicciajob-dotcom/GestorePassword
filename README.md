@@ -3,7 +3,7 @@
 Gestore di password personale (MVP): locale, cifrato a riposo. Electron + React + TypeScript.
 Nessun backend, nessun cloud. GitHub è usato solo come repository del codice; il NAS solo per backup manuali.
 
-> **Stato:** Fasi 0-6 (scheletro, sblocco, vault con ricerca, generatore, blocco automatico, tipi di voce, cestino, icone, scadenze, CSV).
+> **Stato:** Fasi 0-7 (scheletro, sblocco, vault con ricerca, generatore, blocco automatico, tipi di voce, cestino, icone, scadenze, CSV, backup cifrato).
 > Piattaforma attuale: **solo Windows**. macOS e Android sono rimandati.
 
 ## ⚠ Modalità temporanea: secondo fattore DISATTIVATO
@@ -135,6 +135,28 @@ mascheramento, copia, ricerca e scadenze lo leggono da lì. Aggiungere un tipo s
   intestazioni `Nome, URL, Username, Password, Note` e una riga di esempio che l'importazione ignora.
   I CSV dei browser contengono password in chiaro: eliminali dopo l'importazione.
 
+## Backup cifrato e ripristino (Fase 7)
+
+Dal pulsante "Dati":
+
+- **Esporta backup cifrato:** chiede di reinserire la master password (anche a vault sbloccato, con lo stesso limite di
+  tentativi dello sblocco), poi apre la finestra di salvataggio di Windows: scegli tu cartella e nome, anche un disco di
+  rete o il NAS. Il file `.vpbackup` contiene tutto il vault (cestino compreso), cifrato con scrypt (N=2^17) e
+  AES-256-GCM; intestazione e parametri sono autenticati. Viene scritto in un file temporaneo, riletto e confrontato,
+  poi rinominato: un errore di rete non lascia un backup a metà.
+- **Il backup è indipendente dal vault:** per aprirlo serve solo la sua password (quella della master al momento
+  dell'esportazione), non il secondo fattore né il file `vault.enc`. Se cambi la master password, i vecchi backup
+  richiedono la vecchia.
+- **Ripristina da backup:** scegli il file, inserisci la password del backup e vedi un'anteprima (numero di voci, quante
+  verrebbero aggiunte o aggiornate, senza valori sensibili). Con password sbagliata l'app lo dice chiaramente e il vault
+  attuale non viene toccato; il contenuto si applica solo con la tua conferma finale.
+  - **Unisci** (consigliato): aggiunge le voci mancanti e sostituisce solo quelle più recenti nel backup; non elimina nulla.
+  - **Sostituisci tutto:** il vault diventa identico al backup; prima viene conservata una copia del file attuale
+    (`vault.enc.prima-ripristino-<data>.bak`).
+- Non c'è modo di distinguere "password errata" da "file manomesso": la cifratura autenticata fallisce nello stesso modo.
+- I backup non vanno nel repository (`*.vpbackup` è nel `.gitignore`). Conservali in più posti e provane il ripristino
+  ogni tanto.
+
 ## Stato delle fasi
 
 | Fase | Contenuto                                                                                                                          | Stato                               |
@@ -146,7 +168,7 @@ mascheramento, copia, ricerca e scadenze lo leggono da lì. Aggiungere un tipo s
 | 4    | Blocco automatico configurabile (1-120 min, predefinito 5), impostazioni, azzeramento dello stato                                  | fatta                               |
 | 5    | Modello a tipi (login, chiave API, PIN, nota sicura, credenziali multiple), migrazione v1→v2                                       | fatta                               |
 | 6    | Cestino (30 giorni), icone per categoria, promemoria scadenze, suggerimenti URL, robustezza nel modulo, importazione CSV e modello | fatta                               |
-| 7    | Esportazione cifrata (.vpbackup) e ripristino da backup                                                                            | da fare                             |
+| 7    | Esportazione cifrata (.vpbackup) e ripristino da backup                                                                            | fatta                               |
 | 8    | Generatore di passphrase, audit delle password, scorciatoia globale di blocco                                                      | da fare                             |
 | 9    | Packaging installer Windows                                                                                                        | da fare                             |
 

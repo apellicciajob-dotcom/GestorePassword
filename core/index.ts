@@ -3,6 +3,7 @@ export type * from './ports';
 export type * from './api';
 export * from './crypto/errors';
 export * from './crypto/vault';
+export * from './crypto/backup';
 export * from './vault/model';
 export * from './vault/types';
 export * from './vault/expiry';

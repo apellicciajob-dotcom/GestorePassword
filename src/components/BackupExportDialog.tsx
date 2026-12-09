@@ -1,0 +1,76 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { api, run } from '../lib/api';
+import PasswordField from './PasswordField';
+
+/** Esportazione: richiede di nuovo la master password (anche a vault sbloccato) e fa scegliere la cartella. */
+export default function BackupExportDialog({
+  onClose,
+  onDone,
+}: {
+  onClose: () => void;
+  onDone: (m: string) => void;
+}) {
+  const [pw, setPw] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !busy && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose, busy]);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    const r = await run(api.exportBackup(pw));
+    setBusy(false);
+    if (r.error !== undefined) return setError(r.error);
+    if (!r.data.saved) return; // annullato nella finestra di salvataggio: si può riprovare
+    onDone(`Backup salvato (${r.data.entries} voci): ${r.data.location ?? ''}`);
+    onClose();
+  }
+
+  return (
+    <div
+      className="overlay"
+      role="presentation"
+      onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}
+    >
+      <form
+        className="card dialog wide"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="bk-title"
+        onSubmit={submit}
+      >
+        <h2 id="bk-title">Esporta backup cifrato</h2>
+        <p>
+          Il file è cifrato con la tua master password e contiene tutte le voci (cestino compreso).
+          Dopo aver confermato scegli tu la cartella: anche un disco di rete o il NAS.
+        </p>
+        <PasswordField
+          id="bk-pw"
+          label="Reinserisci la master password"
+          value={pw}
+          onChange={(e) => setPw(e.target.value)}
+          autoFocus
+        />
+        <p className="muted small-text">
+          Per ripristinare servirà questa stessa password. Se in futuro cambi la master password, i
+          vecchi backup richiedono comunque quella con cui sono stati creati.
+        </p>
+        {error && <p className="error">{error}</p>}
+        <div className="row end">
+          <button type="button" className="btn ghost" onClick={onClose} disabled={busy}>
+            Annulla
+          </button>
+          <button className="btn primary" disabled={busy || pw === ''}>
+            {busy ? 'Cifratura in corso…' : 'Scegli dove salvare…'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

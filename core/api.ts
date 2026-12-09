@@ -39,6 +39,19 @@ export interface TrashSummary {
   purgeAt: number;
 }
 
+/** Contenuto di un backup decifrato, senza valori sensibili. */
+export interface RestorePreview {
+  fileName: string;
+  createdAt: number;
+  /** Voci attive e nel cestino contenute nel backup. */
+  entries: number;
+  trashed: number;
+  /** Con "Unisci": voci che mancano nel vault attuale, voci più recenti nel backup, già aggiornate. */
+  added: number;
+  updated: number;
+  unchanged: number;
+}
+
 /** Anteprima di un'importazione CSV: nessun valore sensibile, solo conteggi e motivi di scarto. */
 export interface ImportPreview {
   fileName: string;
@@ -122,6 +135,18 @@ export interface VaultApi {
   importCsvCancel(): Promise<ApiResult<null>>;
   /** Salva il modello CSV dove sceglie l'utente; false se annullato. */
   saveCsvTemplate(): Promise<ApiResult<boolean>>;
+  /** Chiede dove salvare (qualsiasi cartella, anche di rete) e scrive il backup cifrato con la master password. */
+  exportBackup(
+    password: string,
+  ): Promise<ApiResult<{ saved: boolean; location?: string; entries: number }>>;
+  /** Sceglie un file .vpbackup (selettore nel main); null se annullato. */
+  restorePick(): Promise<ApiResult<{ fileName: string } | null>>;
+  /** Decifra il backup scelto con la sua password: nessuna modifica al vault attuale. */
+  restorePreview(password: string): Promise<ApiResult<RestorePreview>>;
+  restoreConfirm(
+    mode: 'merge' | 'replace',
+  ): Promise<ApiResult<{ added: number; updated: number; total: number }>>;
+  restoreCancel(): Promise<ApiResult<null>>;
   /** Apre nel browser predefinito la ricerca web del nome (solo il nome esce dall'app). */
   searchWeb(text: string): Promise<ApiResult<null>>;
   /** Copia un campo negli appunti (dal main) e li cancella dopo un po'. */

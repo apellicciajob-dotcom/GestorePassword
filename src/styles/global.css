@@ -772,3 +772,12 @@ input[type='checkbox'] {
   flex: none;
   margin: 0;
 }
+.radio-row.column {
+  flex-direction: column;
+  gap: 10px;
+  border: 0;
+  padding: 0;
+}
+.radio-row.column label {
+  align-items: flex-start;
+}
