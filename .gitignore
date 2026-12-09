@@ -1,0 +1,44 @@
+# Dipendenze
+node_modules/
+
+# Output di build (mai versionati)
+build/
+dist/
+dist-electron/
+release/
+out/
+*.exe
+*.dmg
+*.msi
+*.blockmap
+
+# Dati sensibili: MAI nel repository
+vault.enc
+vault*.enc
+*.enc
+*.vault
+*recovery*key*
+recovery-key*
+.env
+.env.*
+*.pem
+*.pfx
+*.p12
+*.key
+
+# Test / tool
+coverage/
+*.log
+npm-debug.log*
+.vite/
+.eslintcache
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Claude Code locale
+.claude/settings.local.json
