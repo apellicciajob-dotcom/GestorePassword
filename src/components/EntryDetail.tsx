@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { EntryView } from '../../core/api';
 import { typeDef } from '../../core/vault/types';
+import EntryIcon from './EntryIcon';
 import { api, run } from '../lib/api';
 
 function safeHref(url: string): string | null {
@@ -90,9 +91,7 @@ export default function EntryDetail({
   return (
     <div className="detail">
       <header className="detail-head">
-        <span className="avatar big" aria-hidden="true">
-          {entry.name.trim().charAt(0).toUpperCase()}
-        </span>
+        <EntryIcon entry={entry} big />
         <div>
           <h2>{entry.name}</h2>
           <span className="muted">{def.label}</span>
@@ -123,12 +122,12 @@ export default function EntryDetail({
       <div className="row end">
         {confirmDelete ? (
           <>
-            <span className="error">Eliminare definitivamente questa voce?</span>
+            <span className="error">Spostare nel cestino? Potrai recuperarla per 30 giorni.</span>
             <button className="btn ghost" onClick={() => setConfirmDelete(false)}>
               No
             </button>
             <button className="btn danger" onClick={onDelete}>
-              Sì, elimina
+              Sì, sposta
             </button>
           </>
         ) : (

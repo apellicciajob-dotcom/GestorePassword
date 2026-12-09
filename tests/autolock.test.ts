@@ -156,8 +156,8 @@ describe('impostazioni', () => {
     const settings = memSettings();
     const { svc, onLocked } = await ready(make({ settings }));
     expect(svc.getSettings()).toEqual(DEFAULT_SETTINGS);
-    expect(await svc.updateSettings({ autoLockMinutes: 1 })).toEqual({ autoLockMinutes: 1 });
-    expect(settings.saved).toEqual({ autoLockMinutes: 1 });
+    expect(await svc.updateSettings({ autoLockMinutes: 1 })).toMatchObject({ autoLockMinutes: 1 });
+    expect(settings.saved).toMatchObject({ autoLockMinutes: 1 });
     vi.advanceTimersByTime(MIN);
     expect(onLocked).toHaveBeenCalledTimes(1);
   });
@@ -205,12 +205,13 @@ describe('config.json (impostazioni su file)', () => {
     const store = new FileSettingsStore(dir);
     expect(await store.load()).toBeUndefined();
     const name = await getCredentialName(dir);
-    await store.save({ autoLockMinutes: 15 });
-    expect(await store.load()).toEqual({ autoLockMinutes: 15 });
+    await store.save({ autoLockMinutes: 15, expiryWarningDays: 30 });
+    expect(await store.load()).toEqual({ autoLockMinutes: 15, expiryWarningDays: 30 });
     expect(await getCredentialName(dir)).toBe(name);
     expect(name).toMatch(/^vaultpersonale-[0-9a-f]{32}$/);
     expect(JSON.parse(await readFile(path.join(dir, 'config.json'), 'utf8')).settings).toEqual({
       autoLockMinutes: 15,
+      expiryWarningDays: 30,
     });
   });
 

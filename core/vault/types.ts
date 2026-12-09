@@ -30,6 +30,8 @@ export interface FieldDef {
   searchable?: boolean;
   /** Il generatore di password può proporre un valore per questo campo. */
   generatable?: boolean;
+  /** Mostra la barra di robustezza (solo per vere password, non per PIN o codici). */
+  strength?: boolean;
   placeholder?: string;
 }
 
@@ -89,6 +91,7 @@ export const TYPES: readonly TypeDef[] = [
         required: true,
         maxLength: 1000,
         generatable: true,
+        strength: true,
       },
       note,
     ],
@@ -188,6 +191,7 @@ export const TYPES: readonly TypeDef[] = [
         secret: true,
         maxLength: 1000,
         generatable: true,
+        strength: true,
       },
       { key: 'codice_utente', label: 'Codice utente', kind: 'text', secret: true, maxLength: 500 },
       {

@@ -5,7 +5,15 @@
  */
 import {
   DEFAULT_SETTINGS,
+  TRASH_MS,
   createEntry,
+  fold,
+  isTrashed,
+  purgeExpiredTrash,
+  readPasswordCsv,
+  type CsvRecord,
+  type ImportPreview,
+  type TrashSummary,
   entryExpiry,
   entrySearchText,
   entrySubtitle,
@@ -76,6 +84,8 @@ const FREE_ATTEMPTS = 3; // tentativi senza attesa; poi attesa crescente
 export class VaultService {
   private vault: UnlockedVault | null = null;
   private data: VaultData | null = null;
+  /** Importazione CSV in attesa di conferma (solo in memoria, azzerata al blocco). */
+  private pendingImport: { records: CsvRecord[]; fileName: string } | null = null;
   private pending: { vault: UnlockedVault; fileBytes: Uint8Array; data: VaultData } | null = null;
   private failures = 0;
   private blockedUntil = 0;
@@ -198,6 +208,12 @@ export class VaultService {
         await this.o.storage.snapshot?.('v1');
         await this.o.storage.write(await sealVault(vault, encodeVaultData(data)));
       }
+      // Le voci nel cestino da più di 30 giorni vengono eliminate definitivamente.
+      const kept = purgeExpiredTrash(data.entries, this.now());
+      if (kept.length !== data.entries.length) {
+        data.entries = kept;
+        await this.o.storage.write(await sealVault(vault, encodeVaultData(data)));
+      }
       this.data = data;
     } catch (e) {
       lockVault(vault);
@@ -264,6 +280,7 @@ export class VaultService {
     if (this.vault) lockVault(this.vault);
     this.vault = null;
     this.data = null;
+    this.pendingImport = null;
     this.clearClipboardNow();
   }
 
@@ -325,7 +342,7 @@ export class VaultService {
 
   private find(id: string) {
     const { data } = this.requireUnlocked();
-    const entry = data.entries.find((e) => e.id === id);
+    const entry = data.entries.find((e) => e.id === id && !isTrashed(e));
     if (!entry) throw new AppError('NOT_FOUND', 'Voce non trovata.');
     return entry;
   }
@@ -335,6 +352,7 @@ export class VaultService {
       id: e.id,
       type: e.type,
       name: e.name,
+      icon: e.icon,
       subtitle: entrySubtitle(e),
       searchText: entrySearchText(e),
       expiresAt: entryExpiry(e),
@@ -355,6 +373,7 @@ export class VaultService {
       id: e.id,
       type: e.type,
       name: e.name,
+      icon: e.icon,
       fields,
       createdAt: e.createdAt,
       updatedAt: e.updatedAt,
@@ -364,7 +383,8 @@ export class VaultService {
   /** Riassunti ordinati per nome (nessun dato sensibile). */
   listEntries(): EntrySummary[] {
     const { data } = this.requireUnlocked();
-    return [...data.entries]
+    return data.entries
+      .filter((e) => !isTrashed(e))
       .map((e) => VaultService.summary(e))
       .sort(
         (a, b) =>
@@ -391,6 +411,7 @@ export class VaultService {
       id: e.id,
       type: e.type,
       name: e.name,
+      icon: e.icon,
       fields: { ...e.fields },
       createdAt: e.createdAt,
       updatedAt: e.updatedAt,
@@ -412,10 +433,154 @@ export class VaultService {
     return VaultService.view(entry);
   }
 
+  /** Sposta nel cestino: la voce resta recuperabile per 30 giorni. */
   async deleteEntry(id: string): Promise<void> {
     const { data } = this.requireUnlocked();
     this.find(id);
+    const now = this.now();
+    await this.commit({
+      ...data,
+      entries: data.entries.map((e) => (e.id === id ? { ...e, deletedAt: now } : e)),
+    });
+  }
+
+  private trashed(id: string): VaultEntry {
+    const { data } = this.requireUnlocked();
+    const e = data.entries.find((x) => x.id === id && isTrashed(x));
+    if (!e) throw new AppError('NOT_FOUND', 'Voce non trovata nel cestino.');
+    return e;
+  }
+
+  listTrash(): TrashSummary[] {
+    const { data } = this.requireUnlocked();
+    return data.entries
+      .filter(isTrashed)
+      .map((e) => ({
+        id: e.id,
+        type: e.type,
+        name: e.name,
+        icon: e.icon,
+        deletedAt: e.deletedAt!,
+        purgeAt: e.deletedAt! + TRASH_MS,
+      }))
+      .sort((a, b) => b.deletedAt - a.deletedAt);
+  }
+
+  async restoreEntry(id: string): Promise<void> {
+    const { data } = this.requireUnlocked();
+    this.trashed(id);
+    await this.commit({
+      ...data,
+      entries: data.entries.map((e) => {
+        if (e.id !== id) return e;
+        const restored = { ...e };
+        delete restored.deletedAt;
+        return restored;
+      }),
+    });
+  }
+
+  /** Eliminazione definitiva di una voce del cestino. */
+  async purgeEntry(id: string): Promise<void> {
+    const { data } = this.requireUnlocked();
+    this.trashed(id);
     await this.commit({ ...data, entries: data.entries.filter((e) => e.id !== id) });
+  }
+
+  async emptyTrash(): Promise<number> {
+    const { data } = this.requireUnlocked();
+    const entries = data.entries.filter((e) => !isTrashed(e));
+    const removed = data.entries.length - entries.length;
+    if (removed > 0) await this.commit({ ...data, entries });
+    return removed;
+  }
+
+  // ---------- importazione CSV ----------
+
+  private static importKey(name: string, url: string, username: string, password: string): string {
+    let host = '';
+    try {
+      host = new URL(url.includes('://') ? url : `https://${url}`).hostname.replace(/^www\./, '');
+    } catch {
+      /* URL assente o non valido: si confronta il nome */
+    }
+    return [host || fold(name), username.trim().toLowerCase(), password].join('\u0000');
+  }
+
+  private static csvFields(r: CsvRecord): Record<string, string> {
+    const f: Record<string, string> = { password: r.password };
+    if (r.url) f.url = r.url;
+    if (r.username) f.username = r.username;
+    if (r.note) f.note = r.note;
+    return f;
+  }
+
+  /** Analizza il testo del CSV e prepara l'importazione. Nulla viene scritto finché non si conferma. */
+  previewCsv(fileName: string, text: string): ImportPreview {
+    const { data } = this.requireUnlocked();
+    if (typeof text !== 'string' || text.length > 10_000_000) {
+      throw new AppError('INVALID_INPUT', 'File troppo grande (massimo 10 MB).');
+    }
+    const parsed = readPasswordCsv(text);
+    if (parsed.formatError) throw new AppError('INVALID_INPUT', parsed.formatError);
+    const seen = new Set(
+      data.entries
+        .filter((e) => e.type === 'login' && !isTrashed(e))
+        .map((e) =>
+          VaultService.importKey(
+            e.name,
+            e.fields.url ?? '',
+            e.fields.username ?? '',
+            e.fields.password ?? '',
+          ),
+        ),
+    );
+    const rejected = [...parsed.rejected];
+    const records: CsvRecord[] = [];
+    let duplicates = 0;
+    for (const r of parsed.records) {
+      try {
+        // Solo per validare (lunghezze, a capo nei campi, ecc.).
+        createEntry({ type: 'login', name: r.name, fields: VaultService.csvFields(r) }, 0);
+      } catch (e) {
+        rejected.push({ line: r.line, reason: e instanceof Error ? e.message : 'dati non validi' });
+        continue;
+      }
+      const key = VaultService.importKey(r.name, r.url, r.username, r.password);
+      if (seen.has(key)) duplicates++;
+      else {
+        seen.add(key);
+        records.push(r);
+      }
+    }
+    rejected.sort((a, b) => a.line - b.line);
+    this.pendingImport = { records, fileName };
+    return {
+      fileName,
+      total: parsed.records.length + parsed.rejected.length,
+      toImport: records.length,
+      duplicates,
+      rejected,
+    };
+  }
+
+  async confirmImport(): Promise<number> {
+    const { data } = this.requireUnlocked();
+    const pending = this.pendingImport;
+    if (!pending) throw new AppError('INVALID_INPUT', 'Nessuna importazione in corso.');
+    const now = this.now();
+    const created = pending.records.map((r) =>
+      createEntry({ type: 'login', name: r.name, fields: VaultService.csvFields(r) }, now, {
+        passwordChangedAt: r.passwordChangedAt,
+      }),
+    );
+    await this.commit({ ...data, entries: [...data.entries, ...created] });
+    this.pendingImport = null;
+    return created.length;
+  }
+
+  cancelImport(): void {
+    this.pendingImport = null;
   }
 
   // ---------- appunti ----------

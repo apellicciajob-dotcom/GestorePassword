@@ -603,3 +603,133 @@ input[type='checkbox'] {
 .type-card small {
   opacity: 0.75;
 }
+
+/* Fase 6: suggerimenti, icone, cestino, scadenze, importazione */
+.label-like {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.suggest {
+  position: relative;
+}
+.suggest-list {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  top: 100%;
+  margin: 2px 0 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  max-height: 260px;
+  overflow: auto;
+}
+.suggest-list button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  text-align: left;
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.suggest-list button:hover,
+.suggest-list button.on {
+  background: var(--surface-2);
+}
+.suggest-list small {
+  color: var(--muted);
+}
+.icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 6px;
+}
+.icon-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.icon-opt.on {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+.icon-opt small {
+  font-size: 11px;
+  text-align: center;
+}
+.avatar svg {
+  display: block;
+}
+.banner {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px 14px;
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  font-size: 13px;
+}
+.banner.danger {
+  background: var(--warn-bg);
+}
+.banner ul {
+  margin: 2px 0 0;
+  padding-left: 18px;
+}
+.banner button.link {
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+  font: inherit;
+}
+.banner .grow {
+  flex: 1;
+}
+.trash-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.trash-item .entry-text {
+  flex: 1;
+  min-width: 0;
+}
+.trash-tools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+}
+.rejected-list {
+  max-height: 160px;
+  overflow: auto;
+  font-size: 13px;
+  padding-left: 18px;
+  margin: 4px 0;
+}
+.dialog.wide {
+  width: min(560px, 92vw);
+}

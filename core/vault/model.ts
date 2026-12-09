@@ -6,6 +6,7 @@
  * La versione 1 (solo "login" con campi fissi) viene migrata in memoria alla lettura.
  */
 import { VaultError } from '../crypto/errors';
+import { isIconKey } from '../icons';
 import { NAME_MAX, fieldDef, isEntryType, typeDef, type EntryType, type FieldDef } from './types';
 
 export interface VaultEntry {
@@ -18,7 +19,14 @@ export interface VaultEntry {
   updatedAt: number;
   /** Quando il campo `password` è stato impostato/cambiato l'ultima volta (per l'audit). */
   passwordChangedAt?: number;
+  /** Categoria/icona scelta dall'utente (chiave di core/icons.ts). Assente = icona del tipo. */
+  icon?: string;
+  /** Se presente la voce è nel cestino da quel momento (ms). */
+  deletedAt?: number;
 }
+
+export const TRASH_DAYS = 30;
+export const TRASH_MS = TRASH_DAYS * 86_400_000;
 
 export const CURRENT_VERSION = 2;
 
@@ -30,6 +38,7 @@ export interface VaultData {
 export interface EntryInput {
   type: EntryType;
   name: string;
+  icon?: string;
   fields: Record<string, string>;
 }
 
@@ -108,7 +117,9 @@ function validateV2(raw: { entries: unknown[] }): VaultData {
       !Array.isArray(e.fields) &&
       typeof e.createdAt === 'number' &&
       typeof e.updatedAt === 'number' &&
-      (e.passwordChangedAt === undefined || typeof e.passwordChangedAt === 'number');
+      (e.passwordChangedAt === undefined || typeof e.passwordChangedAt === 'number') &&
+      (e.icon === undefined || isIconKey(e.icon)) &&
+      (e.deletedAt === undefined || typeof e.deletedAt === 'number');
     if (!base || !Object.values(e.fields as object).every(isStr))
       throw corrupt('voce del vault non valida');
   }
@@ -189,17 +200,22 @@ export function normalizeInput(input: EntryInput): EntryInput {
     const labels = def.requireOneOf.map((k) => fieldDef(input.type, k)?.label ?? k).join(', ');
     throw bad(`Compila almeno uno tra: ${labels}.`);
   }
-  return { type: input.type, name, fields };
+  if (input.icon !== undefined && !isIconKey(input.icon)) throw bad('Icona non valida.');
+  return { type: input.type, name, ...(input.icon ? { icon: input.icon } : {}), fields };
 }
 
-export function createEntry(input: EntryInput, now: number): VaultEntry {
+export function createEntry(
+  input: EntryInput,
+  now: number,
+  opts: { passwordChangedAt?: number } = {},
+): VaultEntry {
   const n = normalizeInput(input);
   return {
     id: crypto.randomUUID(),
     ...n,
     createdAt: now,
     updatedAt: now,
-    passwordChangedAt: n.fields.password ? now : undefined,
+    passwordChangedAt: n.fields.password ? (opts.passwordChangedAt ?? now) : undefined,
   };
 }
 
@@ -211,6 +227,7 @@ export function updatedEntry(old: VaultEntry, input: EntryInput, now: number): V
   return {
     ...old,
     name: n.name,
+    icon: n.icon,
     fields: n.fields,
     updatedAt: now,
     passwordChangedAt: !n.fields.password
@@ -219,6 +236,17 @@ export function updatedEntry(old: VaultEntry, input: EntryInput, now: number): V
         ? now
         : old.passwordChangedAt,
   };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Cestino
+// ---------------------------------------------------------------------------------------------
+
+export const isTrashed = (e: Pick<VaultEntry, 'deletedAt'>): boolean => e.deletedAt !== undefined;
+
+/** Rimuove definitivamente le voci nel cestino da più di TRASH_DAYS giorni. */
+export function purgeExpiredTrash(entries: VaultEntry[], now: number): VaultEntry[] {
+  return entries.filter((e) => e.deletedAt === undefined || now - e.deletedAt < TRASH_MS);
 }
 
 // ---------------------------------------------------------------------------------------------

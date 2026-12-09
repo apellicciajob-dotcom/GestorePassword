@@ -19,9 +19,31 @@ export interface EntrySummary {
   subtitle: string;
   /** Testo dei soli campi ricercabili (mai sensibili): serve al filtro live nell'interfaccia. */
   searchText: string;
+  /** Icona/categoria scelta (assente = icona del tipo). */
+  icon?: string;
   /** Scadenza AAAA-MM-GG, se il tipo la prevede e la voce la riporta. */
   expiresAt?: string;
   updatedAt: number;
+}
+
+/** Voce nel cestino: solo nome e tipo, nessun valore. */
+export interface TrashSummary {
+  id: string;
+  type: EntryType;
+  name: string;
+  icon?: string;
+  deletedAt: number;
+  /** Quando verrà eliminata definitivamente (ms). */
+  purgeAt: number;
+}
+
+/** Anteprima di un'importazione CSV: nessun valore sensibile, solo conteggi e motivi di scarto. */
+export interface ImportPreview {
+  fileName: string;
+  total: number;
+  toImport: number;
+  duplicates: number;
+  rejected: { line: number; reason: string }[];
 }
 
 /** Un campo compilato così come appare nel dettaglio: i sensibili arrivano già mascherati. */
@@ -36,6 +58,7 @@ export interface EntryView {
   id: string;
   type: EntryType;
   name: string;
+  icon?: string;
   fields: FieldView[];
   createdAt: number;
   updatedAt: number;
@@ -46,6 +69,7 @@ export interface EntryFull {
   id: string;
   type: EntryType;
   name: string;
+  icon?: string;
   fields: Record<string, string>;
   createdAt: number;
   updatedAt: number;
@@ -78,7 +102,20 @@ export interface VaultApi {
   getEntryForEdit(id: string): Promise<ApiResult<EntryFull>>;
   addEntry(input: EntryInput): Promise<ApiResult<EntryView>>;
   updateEntry(id: string, input: EntryInput): Promise<ApiResult<EntryView>>;
+  /** Sposta nel cestino (recuperabile per 30 giorni). */
   deleteEntry(id: string): Promise<ApiResult<null>>;
+  listTrash(): Promise<ApiResult<TrashSummary[]>>;
+  restoreEntry(id: string): Promise<ApiResult<null>>;
+  purgeEntry(id: string): Promise<ApiResult<null>>;
+  emptyTrash(): Promise<ApiResult<{ removed: number }>>;
+  /** Apre il selettore file (nel main), legge il CSV e restituisce un'anteprima; null se annullato. */
+  importCsvPick(): Promise<ApiResult<ImportPreview | null>>;
+  importCsvConfirm(): Promise<ApiResult<{ imported: number }>>;
+  importCsvCancel(): Promise<ApiResult<null>>;
+  /** Salva il modello CSV dove sceglie l'utente; false se annullato. */
+  saveCsvTemplate(): Promise<ApiResult<boolean>>;
+  /** Apre nel browser predefinito la ricerca web del nome (solo il nome esce dall'app). */
+  searchWeb(text: string): Promise<ApiResult<null>>;
   /** Copia un campo negli appunti (dal main) e li cancella dopo un po'. */
   copyField(id: string, key: string): Promise<ApiResult<{ clearsInSeconds: number }>>;
   /** Copia un testo (es. password generata) negli appunti dal main, con svuotamento automatico. */

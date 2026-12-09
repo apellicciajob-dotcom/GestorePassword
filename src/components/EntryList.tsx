@@ -1,4 +1,5 @@
 import type { EntrySummary } from '../../core/api';
+import EntryIcon from './EntryIcon';
 import { typeDef } from '../../core/vault/types';
 
 export default function EntryList({
@@ -27,9 +28,7 @@ export default function EntryList({
             className={`entry ${e.id === selectedId ? 'selected' : ''}`}
             onClick={() => onSelect(e.id)}
           >
-            <span className="avatar" aria-hidden="true">
-              {e.name.trim().charAt(0).toUpperCase()}
-            </span>
+            <EntryIcon entry={e} />
             <span className="entry-text">
               <strong>{e.name}</strong>
               <small>

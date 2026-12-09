@@ -42,3 +42,8 @@ desktop.ini
 
 # Claude Code locale
 .claude/settings.local.json
+
+# Backup cifrati e CSV con password in chiaro
+*.vpbackup
+*.csv
+!tests/fixtures/*.csv

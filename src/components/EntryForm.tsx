@@ -1,7 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import type { EntryFull, EntryInput, EntryType } from '../../core/api';
 import { typeDef } from '../../core/vault/types';
+import { guessUrl, looksLikeUrl } from '../../core/sites';
+import IconPicker from './IconPicker';
+import NameSuggest from './NameSuggest';
 import PasswordField from './PasswordField';
+import StrengthMeter from './StrengthMeter';
 
 /** Modulo di aggiunta/modifica generato dal registro dei tipi. Il copia-incolla funziona ovunque. */
 export default function EntryForm({
@@ -12,6 +16,7 @@ export default function EntryForm({
   onSubmit,
   onCancel,
   suggested,
+  onNotify,
 }: {
   type: EntryType;
   initial?: EntryFull;
@@ -21,9 +26,12 @@ export default function EntryForm({
   onCancel: () => void;
   /** Password proposta dal generatore: `id` cambia a ogni "Usa questa". */
   suggested?: { value: string; id: number };
+  onNotify: (m: string) => void;
 }) {
   const def = typeDef(type);
   const [name, setName] = useState(initial?.name ?? '');
+  const [icon, setIcon] = useState<string | undefined>(initial?.icon);
+  const [urlGuessed, setUrlGuessed] = useState(false);
   const [values, setValues] = useState<Record<string, string>>(initial?.fields ?? {});
   const [seenSuggestion, setSeenSuggestion] = useState(suggested?.id ?? 0);
   const generatable = def.fields.find((f) => f.generatable)?.key;
@@ -32,11 +40,12 @@ export default function EntryForm({
     if (generatable) setValues((v) => ({ ...v, [generatable]: suggested.value }));
   }
 
+  const hasUrl = def.fields.some((f) => f.key === 'url');
   const set = (key: string, value: string) => setValues((v) => ({ ...v, [key]: value }));
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    onSubmit({ type, name, fields: values });
+    onSubmit({ type, name, icon, fields: values });
   }
 
   const missingRequired = def.fields.some((f) => f.required && !(values[f.key] ?? '').trim());
@@ -46,31 +55,50 @@ export default function EntryForm({
       <h2>
         {initial ? 'Modifica' : 'Nuova voce'} · {def.label}
       </h2>
-      <div className="field">
-        <label htmlFor="f-name">{def.nameLabel} *</label>
-        <input
-          id="f-name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          autoFocus
-          maxLength={200}
-        />
-      </div>
+      <NameSuggest
+        id="f-name"
+        label={def.nameLabel}
+        value={name}
+        withUrl={hasUrl}
+        onChange={(v) => {
+          setName(v);
+          // Se l'URL era solo un'ipotesi, si aggiorna con il nome; se l'ha scritto l'utente non si tocca.
+          if (urlGuessed) set('url', '');
+        }}
+        onPick={(site) => {
+          setName(site.name);
+          set('url', site.url);
+          setUrlGuessed(false);
+        }}
+        onBlurName={() => {
+          if (!hasUrl || (values.url ?? '') !== '' || name.trim().length < 2) return;
+          const guess = looksLikeUrl(name)
+            ? `https://${name.trim().replace(/^https?:\/\//i, '')}`
+            : guessUrl(name);
+          if (guess) {
+            set('url', guess);
+            setUrlGuessed(true);
+          }
+        }}
+        onError={onNotify}
+      />
       {def.fields.map((f) => {
         const id = `f-${f.key}`;
         const label = `${f.label}${f.required ? ' *' : ''}`;
         const value = values[f.key] ?? '';
         if (f.secret && !f.multiline) {
           return (
-            <PasswordField
-              key={f.key}
-              id={id}
-              label={label}
-              value={value}
-              onChange={(e) => set(f.key, e.target.value)}
-              maxLength={f.maxLength}
-              inputMode={f.numeric ? 'numeric' : undefined}
-            />
+            <div key={f.key}>
+              <PasswordField
+                id={id}
+                label={label}
+                value={value}
+                onChange={(e) => set(f.key, e.target.value)}
+                maxLength={f.maxLength}
+                inputMode={f.numeric ? 'numeric' : undefined}
+              />
+              {f.strength && <StrengthMeter password={value} />}
+            </div>
           );
         }
         return (
@@ -90,15 +118,24 @@ export default function EntryForm({
                 id={id}
                 type={f.kind === 'date' ? 'date' : 'text'}
                 value={value}
-                onChange={(e) => set(f.key, e.target.value)}
+                onChange={(e) => {
+                  set(f.key, e.target.value);
+                  if (f.key === 'url') setUrlGuessed(false);
+                }}
                 placeholder={f.placeholder}
                 maxLength={f.maxLength}
                 autoComplete="off"
               />
             )}
+            {f.key === 'url' && urlGuessed && (
+              <small className="muted">
+                URL ipotizzato dal nome: controllalo prima di salvare.
+              </small>
+            )}
           </div>
         );
       })}
+      <IconPicker value={icon} onChange={setIcon} />
       {def.requireOneOf && (
         <p className="muted small-text">Compila almeno uno tra i campi riservati.</p>
       )}

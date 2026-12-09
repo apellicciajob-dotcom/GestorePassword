@@ -5,14 +5,18 @@ import type {
   EntrySummary,
   EntryType,
   EntryView,
+  TrashSummary,
   VaultStatus,
 } from '../../core/api';
+import { expiryState, localIsoDate } from '../../core/vault/expiry';
 import { TYPES, typeDef } from '../../core/vault/types';
 import { searchEntries } from '../../core/vault/model';
 import EntryDetail from '../components/EntryDetail';
 import EntryForm from '../components/EntryForm';
 import EntryList from '../components/EntryList';
 import GeneratorPanel from '../components/GeneratorPanel';
+import ImportDialog from '../components/ImportDialog';
+import TrashList from '../components/TrashList';
 import SecondFactorBadge from '../components/SecondFactorBadge';
 import SettingsDialog from '../components/SettingsDialog';
 import Toast from '../components/Toast';
@@ -45,12 +49,19 @@ export default function VaultScreen({
   const [toast, setToast] = useState('');
   const [genOpen, setGenOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [trash, setTrash] = useState<TrashSummary[]>([]);
+  const [showTrash, setShowTrash] = useState(false);
+  const [warnDays, setWarnDays] = useState(30);
+  const [bannerHidden, setBannerHidden] = useState(false);
   const [suggested, setSuggested] = useState<{ value: string; id: number }>({ value: '', id: 0 });
 
   const refresh = useCallback(async () => {
     const r = await run(api.listEntries());
     if (r.error !== undefined) return setToast(r.error);
     setEntries(r.data);
+    const t = await run(api.listTrash());
+    if (t.error === undefined) setTrash(t.data);
   }, []);
 
   // Caricamento iniziale (lo stato si aggiorna nella callback, non nel corpo dell'effetto).
@@ -61,6 +72,10 @@ export default function VaultScreen({
       if (r.error !== undefined) setToast(r.error);
       else setEntries(r.data);
     });
+    void run(api.listTrash()).then((r) => !cancelled && r.error === undefined && setTrash(r.data));
+    void run(api.getSettings()).then(
+      (r) => !cancelled && r.error === undefined && setWarnDays(r.data.expiryWarningDays),
+    );
     return () => {
       cancelled = true;
     };
@@ -112,8 +127,36 @@ export default function VaultScreen({
     if (r.error !== undefined) return setToast(r.error);
     setMode({ kind: 'empty' });
     await refresh();
-    setToast('Voce eliminata.');
+    setToast('Voce spostata nel cestino (recuperabile per 30 giorni).');
   }
+
+  async function trashAction(action: 'restore' | 'purge' | 'empty', id = '') {
+    const r = await run(
+      action === 'restore'
+        ? api.restoreEntry(id)
+        : action === 'purge'
+          ? api.purgeEntry(id)
+          : api.emptyTrash(),
+    );
+    if (r.error !== undefined) return setToast(r.error);
+    await refresh();
+    setToast(
+      action === 'restore'
+        ? 'Voce ripristinata.'
+        : action === 'purge'
+          ? 'Voce eliminata definitivamente.'
+          : 'Cestino svuotato.',
+    );
+  }
+
+  // Promemoria: voci scadute o in scadenza entro N giorni (calcolo sulla data locale).
+  const reminders = useMemo(() => {
+    const today = localIsoDate(new Date());
+    return entries
+      .map((e) => ({ e, s: expiryState(e.expiresAt, today, warnDays) }))
+      .filter((x): x is { e: EntrySummary; s: NonNullable<typeof x.s> } => x.s !== null)
+      .sort((a, b) => a.s.daysLeft - b.s.daysLeft);
+  }, [entries, warnDays]);
 
   async function copy(key: string, label: string) {
     if (mode.kind !== 'view') return;
@@ -146,6 +189,12 @@ export default function VaultScreen({
         <button className="btn" onClick={() => setGenOpen((o) => !o)} aria-pressed={genOpen}>
           Generatore
         </button>
+        <button className="btn" onClick={() => setImportOpen(true)}>
+          Importa CSV
+        </button>
+        <button className="btn" onClick={() => setShowTrash((v) => !v)} aria-pressed={showTrash}>
+          Cestino{trash.length > 0 ? ` (${trash.length})` : ''}
+        </button>
         <button className="btn" onClick={() => setSettingsOpen(true)}>
           Impostazioni
         </button>
@@ -153,45 +202,91 @@ export default function VaultScreen({
           Blocca ora
         </button>
       </header>
+      {reminders.length > 0 && !bannerHidden && (
+        <div className="banner" role="status">
+          <div className="grow">
+            <strong>
+              {reminders.some((r) => r.s.state === 'expired')
+                ? 'Scadenze da controllare'
+                : 'Scadenze in arrivo'}
+            </strong>
+            <ul>
+              {reminders.map(({ e, s }) => (
+                <li key={e.id}>
+                  <button
+                    className="link"
+                    onClick={() => {
+                      setShowTrash(false);
+                      void select(e.id);
+                    }}
+                  >
+                    {e.name}
+                  </button>{' '}
+                  {s.state === 'expired'
+                    ? `scaduta da ${-s.daysLeft} ${-s.daysLeft === 1 ? 'giorno' : 'giorni'}`
+                    : s.daysLeft === 0
+                      ? 'scade oggi'
+                      : `scade tra ${s.daysLeft} ${s.daysLeft === 1 ? 'giorno' : 'giorni'}`}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <button className="link btn small ghost" onClick={() => setBannerHidden(true)}>
+            Nascondi
+          </button>
+        </div>
+      )}
       <div className={`panes ${genOpen ? 'with-gen' : ''}`}>
         <aside className="list-pane">
-          <div className="list-tools">
-            <input
-              type="search"
-              placeholder="Cerca per nome, username, URL…"
-              aria-label="Cerca"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              autoFocus
+          {showTrash ? (
+            <TrashList
+              items={trash}
+              onRestore={(id) => void trashAction('restore', id)}
+              onPurge={(id) => void trashAction('purge', id)}
+              onEmpty={() => void trashAction('empty')}
+              onBack={() => setShowTrash(false)}
             />
-            <button
-              className="btn primary"
-              onClick={() => {
-                setFormError('');
-                setMode({ kind: 'pick' });
-              }}
-            >
-              + Nuova
-            </button>
-          </div>
-          <div className="type-filter" role="group" aria-label="Filtra per tipo">
-            {(['all', ...TYPES.map((t) => t.type)] as const).map((t) => (
-              <button
-                key={t}
-                className={`chip ${typeFilter === t ? 'on' : ''}`}
-                onClick={() => setTypeFilter(t)}
-                aria-pressed={typeFilter === t}
-              >
-                {t === 'all' ? 'Tutti' : typeDef(t).label}
-              </button>
-            ))}
-          </div>
-          <EntryList
-            entries={visible}
-            total={entries.length}
-            selectedId={selectedId}
-            onSelect={select}
-          />
+          ) : (
+            <>
+              <div className="list-tools">
+                <input
+                  type="search"
+                  placeholder="Cerca per nome, username, URL…"
+                  aria-label="Cerca"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  autoFocus
+                />
+                <button
+                  className="btn primary"
+                  onClick={() => {
+                    setFormError('');
+                    setMode({ kind: 'pick' });
+                  }}
+                >
+                  + Nuova
+                </button>
+              </div>
+              <div className="type-filter" role="group" aria-label="Filtra per tipo">
+                {(['all', ...TYPES.map((t) => t.type)] as const).map((t) => (
+                  <button
+                    key={t}
+                    className={`chip ${typeFilter === t ? 'on' : ''}`}
+                    onClick={() => setTypeFilter(t)}
+                    aria-pressed={typeFilter === t}
+                  >
+                    {t === 'all' ? 'Tutti' : typeDef(t).label}
+                  </button>
+                ))}
+              </div>
+              <EntryList
+                entries={visible}
+                total={entries.length}
+                selectedId={selectedId}
+                onSelect={select}
+              />
+            </>
+          )}
         </aside>
         <section className="detail-pane">
           {mode.kind === 'empty' && (
@@ -240,6 +335,7 @@ export default function VaultScreen({
               busy={busy}
               error={formError}
               onSubmit={save}
+              onNotify={setToast}
               suggested={suggested}
               onCancel={() =>
                 mode.kind === 'edit' ? void select(mode.entry.id) : setMode({ kind: 'empty' })
@@ -262,7 +358,26 @@ export default function VaultScreen({
           />
         )}
       </div>
-      {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} onSaved={setToast} />}
+      {settingsOpen && (
+        <SettingsDialog
+          onClose={() => {
+            setSettingsOpen(false);
+            void run(api.getSettings()).then(
+              (r) => r.error === undefined && setWarnDays(r.data.expiryWarningDays),
+            );
+          }}
+          onSaved={setToast}
+        />
+      )}
+      {importOpen && (
+        <ImportDialog
+          onClose={() => setImportOpen(false)}
+          onDone={(m) => {
+            setToast(m);
+            void refresh();
+          }}
+        />
+      )}
       {toast && <Toast message={toast} onDone={() => setToast('')} />}
     </div>
   );

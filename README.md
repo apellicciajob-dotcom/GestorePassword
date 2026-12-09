@@ -3,7 +3,7 @@
 Gestore di password personale (MVP): locale, cifrato a riposo. Electron + React + TypeScript.
 Nessun backend, nessun cloud. GitHub è usato solo come repository del codice; il NAS solo per backup manuali.
 
-> **Stato:** Fasi 0-5 (scheletro, sblocco con master password, vault con ricerca, generatore, blocco automatico, tipi di voce).
+> **Stato:** Fasi 0-6 (scheletro, sblocco, vault con ricerca, generatore, blocco automatico, tipi di voce, cestino, icone, scadenze, CSV).
 > Piattaforma attuale: **solo Windows**. macOS e Android sono rimandati.
 
 ## ⚠ Modalità temporanea: secondo fattore DISATTIVATO
@@ -108,20 +108,40 @@ mascheramento, copia, ricerca e scadenze lo leggono da lì. Aggiungere un tipo s
   reale generato dalla versione precedente (`tests/fixtures/vault-v1.fixture.json`, password di prova nel test).
   Una versione vecchia dell'app davanti a un vault v2 segnala "creato da una versione più recente".
 
+## Funzioni di comodità (Fase 6)
+
+- **Suggerimenti sito:** scrivendo il nome compare un elenco di siti comuni (operatori, banche, PA, social…) incluso
+  nell'app (`core/sites.ts`, nessuna rete). Scegliendo un suggerimento si compila anche l'URL. Se il nome non è
+  nell'elenco, "Cerca sul Web" apre il browser predefinito su una ricerca DuckDuckGo del solo nome. Per un nome semplice
+  l'app ipotizza `https://www.nome.com` e lo segnala: è solo un'ipotesi da controllare.
+- **Robustezza:** la barra con l'entropia compare sotto ogni campo password (accesso a un sito, credenziali multiple),
+  non per PIN e codici.
+- **Cestino:** "Elimina" sposta la voce nel cestino per 30 giorni (ripristino, eliminazione definitiva, svuota). Le voci
+  scadute vengono eliminate allo sblocco. Non è una cancellazione sicura: una voce eliminata può restare nella copia
+  `vault.enc.bak` finché il salvataggio successivo non la sovrascrive, e nei backup che hai fatto.
+- **Icone:** 14 categorie disegnate nell'app, nessuna immagine da internet. Senza icona si usa l'iniziale.
+- **Scadenze:** i tipi con data di scadenza (chiave API, PIN, credenziali multiple) mostrano un avviso all'apertura per
+  le voci scadute o in scadenza entro N giorni (predefinito 30, da 1 a 365 nelle Impostazioni).
+- **Importa da CSV:** legge i file di Chrome, Edge e Firefox (e il modello dell'app), mostra un'anteprima con righe
+  importabili, duplicati e righe scartate (con numero di riga e motivo, senza mostrare password) e scrive solo dopo la
+  conferma. Il file viene letto dal processo principale (massimo 10 MB). "Scarica modello CSV" salva un file con le
+  intestazioni `Nome, URL, Username, Password, Note` e una riga di esempio che l'importazione ignora.
+  I CSV dei browser contengono password in chiaro: eliminali dopo l'importazione.
+
 ## Stato delle fasi
 
-| Fase | Contenuto                                                                                         | Stato                               |
-| ---- | ------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| 0    | Scheletro, hardening, lint, test                                                                  | fatta                               |
-| 1    | Core crittografico, sblocco con master password, setup con recovery key                           | fatta (secondo fattore disattivato) |
-| 2    | Vault: aggiungi/modifica/elimina, ricerca live, ordinamento, copia rapida                         | fatta                               |
-| 3    | Generatore di password (CSPRNG, 8-64 caratteri, robustezza, copia, "Usa questa")                  | fatta                               |
-| 4    | Blocco automatico configurabile (1-120 min, predefinito 5), impostazioni, azzeramento dello stato | fatta                               |
-| 5    | Modello a tipi (login, chiave API, PIN, nota sicura, credenziali multiple), migrazione v1→v2      | fatta                               |
-| 6    | Cestino (30 giorni), icone per categoria, promemoria scadenze                                     | da fare                             |
-| 7    | Importazione CSV, esportazione cifrata (.vpbackup), ripristino da backup                          | da fare                             |
-| 8    | Generatore di passphrase, audit delle password, scorciatoia globale di blocco                     | da fare                             |
-| 9    | Packaging installer Windows                                                                       | da fare                             |
+| Fase | Contenuto                                                                                                                          | Stato                               |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| 0    | Scheletro, hardening, lint, test                                                                                                   | fatta                               |
+| 1    | Core crittografico, sblocco con master password, setup con recovery key                                                            | fatta (secondo fattore disattivato) |
+| 2    | Vault: aggiungi/modifica/elimina, ricerca live, ordinamento, copia rapida                                                          | fatta                               |
+| 3    | Generatore di password (CSPRNG, 8-64 caratteri, robustezza, copia, "Usa questa")                                                   | fatta                               |
+| 4    | Blocco automatico configurabile (1-120 min, predefinito 5), impostazioni, azzeramento dello stato                                  | fatta                               |
+| 5    | Modello a tipi (login, chiave API, PIN, nota sicura, credenziali multiple), migrazione v1→v2                                       | fatta                               |
+| 6    | Cestino (30 giorni), icone per categoria, promemoria scadenze, suggerimenti URL, robustezza nel modulo, importazione CSV e modello | fatta                               |
+| 7    | Esportazione cifrata (.vpbackup) e ripristino da backup                                                                            | da fare                             |
+| 8    | Generatore di passphrase, audit delle password, scorciatoia globale di blocco                                                      | da fare                             |
+| 9    | Packaging installer Windows                                                                                                        | da fare                             |
 
 ## Da fare in futuro
 

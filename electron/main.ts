@@ -7,6 +7,7 @@
 import { app, BrowserWindow, clipboard, Menu, powerMonitor, session, shell } from 'electron';
 import path from 'node:path';
 import { FileSettingsStore, getCredentialName } from './config';
+import { createFilePort } from './files';
 import { registerIpc, type SenderEvent } from './ipc';
 import { createSecondFactor } from './os-auth';
 import { FileVaultStorage } from './storage/fileStorage';
@@ -123,7 +124,11 @@ if (!app.requestSingleInstanceLock()) {
     );
 
     const service = createVaultService();
-    registerIpc(service, isTrustedSender);
+    registerIpc(
+      service,
+      isTrustedSender,
+      createFilePort(() => mainWindow),
+    );
     // Blocca anche quando l'utente blocca Windows o il PC va in sospensione.
     powerMonitor.on('lock-screen', () => service.lockAutomatically());
     powerMonitor.on('suspend', () => service.lockAutomatically());

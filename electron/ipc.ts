@@ -6,7 +6,9 @@
  */
 import { app, ipcMain, type IpcMainInvokeEvent } from 'electron';
 import type { ApiResult, EntryInput, Settings } from '../core';
+import { csvTemplate } from '../core';
 import { AppError, describeError } from './errors';
+import type { FilePort } from './files';
 import type { VaultService } from './vault-service';
 
 /** Ciò che serve per riconoscere l'origine di una richiesta IPC (valido per invoke e send). */
@@ -26,6 +28,7 @@ function input(v: unknown): EntryInput {
 export function registerIpc(
   service: VaultService,
   isTrustedSender: (e: SenderEvent) => boolean,
+  files: FilePort,
 ): void {
   const handle = <A extends unknown[], T>(channel: string, fn: (...args: A) => Promise<T> | T) =>
     ipcMain.handle(channel, async (event, ...args): Promise<ApiResult<T>> => {
@@ -79,6 +82,30 @@ export function registerIpc(
   );
   handle('vault:delete', async (id: unknown) => {
     await service.deleteEntry(str(id, 'Id', 100));
+    return null;
+  });
+  handle('vault:listTrash', () => service.listTrash());
+  handle('vault:restore', async (id: unknown) => {
+    await service.restoreEntry(str(id, 'Id', 100));
+    return null;
+  });
+  handle('vault:purge', async (id: unknown) => {
+    await service.purgeEntry(str(id, 'Id', 100));
+    return null;
+  });
+  handle('vault:emptyTrash', async () => ({ removed: await service.emptyTrash() }));
+  handle('import:pick', async () => {
+    const f = await files.pickCsv();
+    return f ? service.previewCsv(f.name, f.text) : null;
+  });
+  handle('import:confirm', async () => ({ imported: await service.confirmImport() }));
+  handle('import:cancel', () => {
+    service.cancelImport();
+    return null;
+  });
+  handle('import:template', () => files.saveCsv('modello-importazione.csv', csvTemplate()));
+  handle('web:search', async (text: unknown) => {
+    await files.openWebSearch(str(text, 'Testo', 200));
     return null;
   });
   handle('settings:get', () => service.getSettings());

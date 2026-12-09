@@ -208,6 +208,7 @@ describe('VaultService: voci', () => {
     await ctx.svc.addEntry({ ...entry, fields: { ...entry.fields, note: 'segreto' } });
     expect(Object.keys(ctx.svc.listEntries()[0]).sort()).toEqual([
       'expiresAt',
+      'icon',
       'id',
       'name',
       'searchText',

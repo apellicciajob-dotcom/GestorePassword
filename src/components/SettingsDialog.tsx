@@ -1,5 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { AUTO_LOCK_MAX, AUTO_LOCK_MIN } from '../../core/settings';
+import {
+  AUTO_LOCK_MAX,
+  AUTO_LOCK_MIN,
+  EXPIRY_WARN_MAX,
+  EXPIRY_WARN_MIN,
+} from '../../core/settings';
 import { api, run } from '../lib/api';
 
 const PRESETS = [1, 5, 15, 30, 60];
@@ -13,6 +18,7 @@ export default function SettingsDialog({
   onSaved: (message: string) => void;
 }) {
   const [minutes, setMinutes] = useState<number | null>(null);
+  const [warnDays, setWarnDays] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -21,7 +27,10 @@ export default function SettingsDialog({
     void run(api.getSettings()).then((r) => {
       if (cancelled) return;
       if (r.error !== undefined) setError(r.error);
-      else setMinutes(r.data.autoLockMinutes);
+      else {
+        setMinutes(r.data.autoLockMinutes);
+        setWarnDays(r.data.expiryWarningDays);
+      }
     });
     return () => {
       cancelled = true;
@@ -36,10 +45,10 @@ export default function SettingsDialog({
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    if (minutes === null) return;
+    if (minutes === null || warnDays === null) return;
     setBusy(true);
     setError('');
-    const r = await run(api.setSettings({ autoLockMinutes: minutes }));
+    const r = await run(api.setSettings({ autoLockMinutes: minutes, expiryWarningDays: warnDays }));
     setBusy(false);
     if (r.error !== undefined) return setError(r.error);
     onSaved(
@@ -88,6 +97,19 @@ export default function SettingsDialog({
             </button>
           ))}
         </div>
+        <div className="field">
+          <label htmlFor="warn-days">Avvisa delle scadenze con anticipo di (giorni)</label>
+          <input
+            id="warn-days"
+            type="number"
+            min={EXPIRY_WARN_MIN}
+            max={EXPIRY_WARN_MAX}
+            step={1}
+            value={warnDays ?? ''}
+            disabled={warnDays === null}
+            onChange={(e) => setWarnDays(e.target.value === '' ? null : Number(e.target.value))}
+          />
+        </div>
         <p className="muted small-text">
           Valore consentito: da {AUTO_LOCK_MIN} a {AUTO_LOCK_MAX} minuti (predefinito 5). Il vault
           si blocca anche quando blocchi Windows o il PC va in sospensione. Al blocco vengono
@@ -98,7 +120,7 @@ export default function SettingsDialog({
           <button type="button" className="btn ghost" onClick={onClose}>
             Annulla
           </button>
-          <button className="btn primary" disabled={busy || minutes === null}>
+          <button className="btn primary" disabled={busy || minutes === null || warnDays === null}>
             Salva
           </button>
         </div>
