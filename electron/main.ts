@@ -33,6 +33,7 @@ export function isTrustedSender(event: SenderEvent): boolean {
 }
 
 let mainWindow: BrowserWindow | null = null;
+let vaultService: VaultService | null = null;
 
 /** Cartella dati: %APPDATA%/<nome app>. VAULT_DATA_DIR serve solo per test/sviluppo isolati. */
 const dataDir = (): string => process.env.VAULT_DATA_DIR ?? app.getPath('userData');
@@ -105,6 +106,9 @@ function createWindow(): void {
     },
   }));
   win.on('closed', () => (mainWindow = null));
+  win.on('minimize', () => vaultService?.windowMinimized());
+  // Ogni tasto premuto nella finestra conta come attività, anche se la pagina è occupata (reset affidabile).
+  win.webContents.on('before-input-event', () => vaultService?.activity());
 
   win.once('ready-to-show', () => win.show());
 
@@ -165,7 +169,7 @@ if (!app.requestSingleInstanceLock()) {
       ]),
     );
 
-    const service = createVaultService();
+    const service = (vaultService = createVaultService());
     registerIpc(
       service,
       isTrustedSender,

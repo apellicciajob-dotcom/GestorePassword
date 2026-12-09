@@ -322,9 +322,10 @@ export class VaultService {
     if (this.lockTimer) clearTimeout(this.lockTimer);
     this.lockTimer = null;
     if (!this.vault) return;
+    if (this.settings.autoLockSeconds === 0) return; // "Mai": solo blocco manuale (o blocco di Windows)
     this.lockTimer = setTimeout(
       () => this.lockAutomatically(),
-      this.settings.autoLockMinutes * 60_000,
+      this.settings.autoLockSeconds * 1000,
     );
     this.lockTimer.unref?.();
   }
@@ -332,6 +333,14 @@ export class VaultService {
   /** L'utente è attivo: riparte il conto alla rovescia. Ignorato se il vault è bloccato. */
   activity(): void {
     if (this.vault) this.armLockTimer();
+  }
+
+  /**
+   * La finestra è stata minimizzata. Con l'opzione attiva blocca subito; altrimenti non fa nulla e il timer di
+   * inattività continua a scorrere (vive qui, nel processo principale: minimizzare non lo ferma).
+   */
+  windowMinimized(): void {
+    if (this.vault && this.settings.lockOnMinimize) this.lockAutomatically();
   }
 
   getSettings(): Settings {

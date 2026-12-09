@@ -1,14 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import {
-  AUTO_LOCK_MAX,
-  AUTO_LOCK_MIN,
-  EXPIRY_WARN_MAX,
-  EXPIRY_WARN_MIN,
-} from '../../core/settings';
+import { AUTO_LOCK_OPTIONS, EXPIRY_WARN_MAX, EXPIRY_WARN_MIN } from '../../core/settings';
 import { api, run } from '../lib/api';
 import ShortcutField from './ShortcutField';
 
-const PRESETS = [1, 5, 15, 30, 60];
+const LABELS: Record<number, string> = {
+  30: '30 secondi',
+  60: '1 minuto',
+  120: '2 minuti',
+  300: '5 minuti',
+  0: 'Mai (solo blocco manuale)',
+};
 
 /** Finestra delle impostazioni: per ora solo il blocco automatico per inattività. */
 export default function SettingsDialog({
@@ -18,7 +19,8 @@ export default function SettingsDialog({
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
-  const [minutes, setMinutes] = useState<number | null>(null);
+  const [seconds, setSeconds] = useState<number | null>(null);
+  const [onMinimize, setOnMinimize] = useState(false);
   const [warnDays, setWarnDays] = useState<number | null>(null);
   const [shortcut, setShortcut] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -30,7 +32,8 @@ export default function SettingsDialog({
       if (cancelled) return;
       if (r.error !== undefined) setError(r.error);
       else {
-        setMinutes(r.data.autoLockMinutes);
+        setSeconds(r.data.autoLockSeconds);
+        setOnMinimize(r.data.lockOnMinimize);
         setWarnDays(r.data.expiryWarningDays);
         setShortcut(r.data.lockShortcut);
       }
@@ -48,12 +51,13 @@ export default function SettingsDialog({
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    if (minutes === null || warnDays === null || shortcut === null) return;
+    if (seconds === null || warnDays === null || shortcut === null) return;
     setBusy(true);
     setError('');
     const r = await run(
       api.setSettings({
-        autoLockMinutes: minutes,
+        autoLockSeconds: seconds,
+        lockOnMinimize: onMinimize,
         expiryWarningDays: warnDays,
         lockShortcut: shortcut,
       }),
@@ -61,7 +65,9 @@ export default function SettingsDialog({
     setBusy(false);
     if (r.error !== undefined) return setError(r.error);
     onSaved(
-      `Blocco automatico impostato a ${r.data.autoLockMinutes} ${r.data.autoLockMinutes === 1 ? 'minuto' : 'minuti'}.`,
+      r.data.autoLockSeconds === 0
+        ? 'Blocco automatico disattivato.'
+        : `Blocco automatico dopo ${LABELS[r.data.autoLockSeconds]}.`,
     );
     onClose();
   }
@@ -81,31 +87,29 @@ export default function SettingsDialog({
       >
         <h2 id="settings-title">Impostazioni</h2>
         <div className="field">
-          <label htmlFor="autolock">Blocco automatico dopo (minuti di inattività)</label>
-          <input
+          <label htmlFor="autolock">Blocco automatico dopo inattività</label>
+          <select
             id="autolock"
-            type="number"
-            min={AUTO_LOCK_MIN}
-            max={AUTO_LOCK_MAX}
-            step={1}
-            value={minutes ?? ''}
-            disabled={minutes === null}
-            onChange={(e) => setMinutes(e.target.value === '' ? null : Number(e.target.value))}
+            value={seconds ?? ''}
+            disabled={seconds === null}
+            onChange={(e) => setSeconds(Number(e.target.value))}
             autoFocus
+          >
+            {AUTO_LOCK_OPTIONS.map((o) => (
+              <option key={o} value={o}>
+                {LABELS[o]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <label className="check compact">
+          <input
+            type="checkbox"
+            checked={onMinimize}
+            onChange={(e) => setOnMinimize(e.target.checked)}
           />
-        </div>
-        <div className="row wrap">
-          {PRESETS.map((p) => (
-            <button
-              type="button"
-              key={p}
-              className={`btn small ${minutes === p ? 'primary' : ''}`}
-              onClick={() => setMinutes(p)}
-            >
-              {p} min
-            </button>
-          ))}
-        </div>
+          Blocca immediatamente alla minimizzazione
+        </label>
         <div className="field">
           <label htmlFor="warn-days">Avvisa delle scadenze con anticipo di (giorni)</label>
           <input
@@ -121,9 +125,9 @@ export default function SettingsDialog({
         </div>
         {shortcut !== null && <ShortcutField value={shortcut} onChange={setShortcut} />}
         <p className="muted small-text">
-          Valore consentito: da {AUTO_LOCK_MIN} a {AUTO_LOCK_MAX} minuti (predefinito 5). Il vault
-          si blocca anche quando blocchi Windows o il PC va in sospensione. Al blocco vengono
-          azzerate le chiavi e svuotati gli appunti.
+          Il timer di inattività continua anche con la finestra minimizzata (predefinito 5 minuti).
+          Il vault si blocca anche quando blocchi Windows o il PC va in sospensione. Al blocco
+          vengono azzerate le chiavi e svuotati gli appunti.
         </p>
         {error && <p className="error">{error}</p>}
         <div className="row end">
@@ -132,7 +136,7 @@ export default function SettingsDialog({
           </button>
           <button
             className="btn primary"
-            disabled={busy || minutes === null || warnDays === null || shortcut === null}
+            disabled={busy || seconds === null || warnDays === null || shortcut === null}
           >
             Salva
           </button>

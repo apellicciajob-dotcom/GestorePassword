@@ -156,14 +156,16 @@ describe('impostazioni', () => {
     const settings = memSettings();
     const { svc, onLocked } = await ready(make({ settings }));
     expect(svc.getSettings()).toEqual(DEFAULT_SETTINGS);
-    expect(await svc.updateSettings({ autoLockMinutes: 1 })).toMatchObject({ autoLockMinutes: 1 });
-    expect(settings.saved).toMatchObject({ autoLockMinutes: 1 });
+    expect(await svc.updateSettings({ autoLockSeconds: 60 })).toMatchObject({
+      autoLockSeconds: 60,
+    });
+    expect(settings.saved).toMatchObject({ autoLockSeconds: 60 });
     vi.advanceTimersByTime(MIN);
     expect(onLocked).toHaveBeenCalledTimes(1);
   });
 
   it('il valore salvato viene letto al successivo sblocco', async () => {
-    const settings = memSettings({ autoLockMinutes: 2 });
+    const settings = memSettings({ autoLockSeconds: 120 });
     const { svc, onLocked } = await ready(make({ settings }));
     vi.advanceTimersByTime(2 * MIN - 1);
     expect(onLocked).not.toHaveBeenCalled();
@@ -173,23 +175,129 @@ describe('impostazioni', () => {
   });
 
   it('valori non validi rifiutati; impostazioni salvate corrotte -> default', async () => {
-    const { svc } = await ready(make({ settings: memSettings({ autoLockMinutes: 'tanti' }) }));
-    expect(svc.getSettings().autoLockMinutes).toBe(5);
-    for (const bad of [0, -1, 121, 1.5, NaN, '5' as unknown as number]) {
-      await expect(svc.updateSettings({ autoLockMinutes: bad })).rejects.toMatchObject({
+    const { svc } = await ready(make({ settings: memSettings({ autoLockSeconds: 'tanti' }) }));
+    expect(svc.getSettings().autoLockSeconds).toBe(300);
+    for (const bad of [-1, 45, 600, 1.5, NaN, '60' as unknown as number]) {
+      await expect(svc.updateSettings({ autoLockSeconds: bad })).rejects.toMatchObject({
         code: 'INVALID_INPUT',
       });
     }
-    expect(mergeSettings(DEFAULT_SETTINGS, { autoLockMinutes: 120 }).autoLockMinutes).toBe(120);
+    expect(mergeSettings(DEFAULT_SETTINGS, { autoLockSeconds: 30 }).autoLockSeconds).toBe(30);
     expect(safeSettings(null)).toEqual(DEFAULT_SETTINGS);
   });
 
   it('da bloccato non si possono modificare (non si può indebolire il blocco)', async () => {
     const { svc } = await ready();
     svc.lock();
-    await expect(svc.updateSettings({ autoLockMinutes: 120 })).rejects.toMatchObject({
+    await expect(svc.updateSettings({ autoLockSeconds: 30 })).rejects.toMatchObject({
       code: 'LOCKED',
     });
+  });
+});
+
+describe('blocco a tempo: opzioni 30 s / 1 / 2 / 5 min / Mai, minimizzazione', () => {
+  it('ogni opzione blocca esattamente alla scadenza', async () => {
+    for (const secs of [30, 60, 120, 300]) {
+      const { svc, onLocked } = await ready(
+        make({ settings: memSettings({ autoLockSeconds: secs }) }),
+      );
+      vi.advanceTimersByTime(secs * 1000 - 1);
+      expect(onLocked).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(onLocked).toHaveBeenCalledTimes(1);
+      expect((await svc.getStatus()).phase).toBe('locked');
+    }
+  });
+
+  it('reset del timer a ogni interazione, anche ripetuta (30 s)', async () => {
+    const { svc, onLocked } = await ready(make({ settings: memSettings({ autoLockSeconds: 30 }) }));
+    for (let i = 0; i < 10; i++) {
+      vi.advanceTimersByTime(29_000);
+      svc.activity();
+    }
+    expect(onLocked).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(30_000);
+    expect(onLocked).toHaveBeenCalledTimes(1);
+  });
+
+  it('"Mai": nessun blocco a tempo, anche dopo ore; il blocco manuale funziona', async () => {
+    const { svc, onLocked } = await ready(make({ settings: memSettings({ autoLockSeconds: 0 }) }));
+    vi.advanceTimersByTime(24 * 60 * MIN);
+    svc.activity();
+    vi.advanceTimersByTime(24 * 60 * MIN);
+    expect(onLocked).not.toHaveBeenCalled();
+    expect((await svc.getStatus()).phase).toBe('unlocked');
+    svc.lock();
+    expect((await svc.getStatus()).phase).toBe('locked');
+  });
+
+  it("cambiare l'opzione riarma il timer subito; passare a «Mai» lo ferma", async () => {
+    const { svc, onLocked } = await ready();
+    await svc.updateSettings({ autoLockSeconds: 30 });
+    vi.advanceTimersByTime(30_000);
+    expect(onLocked).toHaveBeenCalledTimes(1);
+    await svc.unlock(PW);
+    await svc.updateSettings({ autoLockSeconds: 0 });
+    vi.advanceTimersByTime(60 * MIN);
+    expect(onLocked).toHaveBeenCalledTimes(1);
+  });
+
+  it('finestra minimizzata: il timer continua e a scadenza blocca', async () => {
+    const { svc, onLocked } = await ready(make({ settings: memSettings({ autoLockSeconds: 60 }) }));
+    svc.windowMinimized(); // opzione spenta: non succede nulla...
+    expect((await svc.getStatus()).phase).toBe('unlocked');
+    vi.advanceTimersByTime(59_000);
+    expect(onLocked).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1_000); // ...ma il timer arriva comunque a zero
+    expect(onLocked).toHaveBeenCalledTimes(1);
+    expect((await svc.getStatus()).phase).toBe('locked');
+  });
+
+  it('"blocca alla minimizzazione": attiva = blocco immediato; spenta = nessun blocco', async () => {
+    const on = await ready(make({ settings: memSettings({ lockOnMinimize: true }) }));
+    on.svc.windowMinimized();
+    expect(on.onLocked).toHaveBeenCalledTimes(1);
+    expect((await on.svc.getStatus()).phase).toBe('locked');
+    on.svc.windowMinimized(); // già bloccato: nessuna seconda notifica
+    expect(on.onLocked).toHaveBeenCalledTimes(1);
+    const off = await ready(make());
+    expect(off.svc.getSettings().lockOnMinimize).toBe(false);
+    off.svc.windowMinimized();
+    expect((await off.svc.getStatus()).phase).toBe('unlocked');
+  });
+
+  it("l'opzione di minimizzazione si salva, si applica subito e si rilegge", async () => {
+    const settings = memSettings();
+    const a = await ready(make({ settings }));
+    await a.svc.updateSettings({ lockOnMinimize: true });
+    expect(settings.saved).toMatchObject({ lockOnMinimize: true });
+    a.svc.windowMinimized();
+    expect((await a.svc.getStatus()).phase).toBe('locked');
+    await a.svc.unlock(PW); // rilegge dal "file"
+    expect(a.svc.getSettings().lockOnMinimize).toBe(true);
+    await expect(
+      a.svc.updateSettings({ lockOnMinimize: 'si' as unknown as boolean }),
+    ).rejects.toMatchObject({
+      code: 'INVALID_INPUT',
+    });
+  });
+
+  it('blocco manuale invariato: istantaneo, senza notifica, azzera lo stato', async () => {
+    const { svc, onLocked } = await ready(
+      make({ settings: memSettings({ lockOnMinimize: true }) }),
+    );
+    svc.lock();
+    expect(onLocked).not.toHaveBeenCalled();
+    expect(() => svc.listEntries()).toThrow(/bloccato/);
+    svc.windowMinimized(); // da bloccato non fa nulla
+    expect(onLocked).not.toHaveBeenCalled();
+  });
+
+  it("migrazione dalle vecchie impostazioni in minuti: mai un'attesa più lunga di prima", () => {
+    const mig = (m: number) => safeSettings({ autoLockMinutes: m }).autoLockSeconds;
+    expect([1, 2, 3, 5, 15, 120].map(mig)).toEqual([60, 120, 120, 300, 300, 300]);
+    expect(safeSettings({ autoLockMinutes: 1, autoLockSeconds: 30 }).autoLockSeconds).toBe(30);
+    expect(safeSettings({ autoLockMinutes: 1 })).not.toHaveProperty('autoLockMinutes');
   });
 });
 
@@ -205,19 +313,13 @@ describe('config.json (impostazioni su file)', () => {
     const store = new FileSettingsStore(dir);
     expect(await store.load()).toBeUndefined();
     const name = await getCredentialName(dir);
-    await store.save({ autoLockMinutes: 15, expiryWarningDays: 30, lockShortcut: 'Ctrl+Alt+L' });
-    expect(await store.load()).toEqual({
-      autoLockMinutes: 15,
-      expiryWarningDays: 30,
-      lockShortcut: 'Ctrl+Alt+L',
-    });
+    await store.save(DEFAULT_SETTINGS);
+    expect(await store.load()).toEqual(DEFAULT_SETTINGS);
     expect(await getCredentialName(dir)).toBe(name);
     expect(name).toMatch(/^vaultpersonale-[0-9a-f]{32}$/);
-    expect(JSON.parse(await readFile(path.join(dir, 'config.json'), 'utf8')).settings).toEqual({
-      autoLockMinutes: 15,
-      expiryWarningDays: 30,
-      lockShortcut: 'Ctrl+Alt+L',
-    });
+    expect(JSON.parse(await readFile(path.join(dir, 'config.json'), 'utf8')).settings).toEqual(
+      DEFAULT_SETTINGS,
+    );
   });
 
   it('config.json illeggibile: si riparte dai default senza errori', async () => {

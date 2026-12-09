@@ -2,16 +2,18 @@
 import { VaultError } from './crypto/errors';
 
 export interface Settings {
-  /** Minuti di inattività dopo i quali il vault si blocca da solo. */
-  autoLockMinutes: number;
+  /** Secondi di inattività dopo i quali il vault si blocca da solo; 0 = mai (solo blocco manuale). */
+  autoLockSeconds: number;
+  /** Se vero, minimizzare la finestra blocca subito il vault, a prescindere dal timer. */
+  lockOnMinimize: boolean;
   /** Quanti giorni prima della scadenza avvisare (voci con data di scadenza). */
   expiryWarningDays: number;
   /** Scorciatoia globale che blocca subito il vault (formato Electron, es. "Ctrl+Alt+L"); "" = disattivata. */
   lockShortcut: string;
 }
 
-export const AUTO_LOCK_MIN = 1;
-export const AUTO_LOCK_MAX = 120;
+/** Valori ammessi per il blocco automatico, in secondi (0 = mai). */
+export const AUTO_LOCK_OPTIONS = [30, 60, 120, 300, 0] as const;
 
 export const EXPIRY_WARN_MIN = 1;
 export const EXPIRY_WARN_MAX = 365;
@@ -19,7 +21,8 @@ export const EXPIRY_WARN_MAX = 365;
 export const DEFAULT_LOCK_SHORTCUT = 'Ctrl+Alt+L';
 
 export const DEFAULT_SETTINGS: Settings = {
-  autoLockMinutes: 5,
+  autoLockSeconds: 300,
+  lockOnMinimize: false,
   expiryWarningDays: 30,
   lockShortcut: DEFAULT_LOCK_SHORTCUT,
 };
@@ -47,12 +50,15 @@ export function mergeSettings(
   patch: Partial<Settings> | null | undefined,
 ): Settings {
   const next = { ...base, ...(patch ?? {}) };
-  const m = next.autoLockMinutes;
-  if (typeof m !== 'number' || !Number.isInteger(m) || m < AUTO_LOCK_MIN || m > AUTO_LOCK_MAX) {
+  const m = next.autoLockSeconds;
+  if (typeof m !== 'number' || !(AUTO_LOCK_OPTIONS as readonly number[]).includes(m)) {
     throw new VaultError(
       'INVALID_INPUT',
-      `Il blocco automatico deve essere un numero intero di minuti tra ${AUTO_LOCK_MIN} e ${AUTO_LOCK_MAX}.`,
+      'Il blocco automatico deve essere 30 secondi, 1, 2 o 5 minuti, oppure Mai.',
     );
+  }
+  if (typeof next.lockOnMinimize !== 'boolean') {
+    throw new VaultError('INVALID_INPUT', "L'opzione «blocca alla minimizzazione» non è valida.");
   }
   const d = next.expiryWarningDays;
   if (typeof d !== 'number' || !Number.isInteger(d) || d < EXPIRY_WARN_MIN || d > EXPIRY_WARN_MAX) {
@@ -68,13 +74,40 @@ export function mergeSettings(
       'Scorciatoia non valida: usa almeno Ctrl, Alt o Super più una lettera, una cifra o un tasto F (es. Ctrl+Alt+L).',
     );
   }
-  return { autoLockMinutes: m, expiryWarningDays: d, lockShortcut: sc };
+  return {
+    autoLockSeconds: m,
+    lockOnMinimize: next.lockOnMinimize,
+    expiryWarningDays: d,
+    lockShortcut: sc,
+  };
+}
+
+/**
+ * Vecchie versioni salvavano `autoLockMinutes` (1-120). Si converte nell'opzione più vicina senza allungare
+ * l'attesa (mai più di prima): 1 min → 60 s, 3 min → 2 min, 15 min → 5 min (il massimo ora consentito).
+ */
+function migrateLegacy(raw: unknown): unknown {
+  if (typeof raw !== 'object' || raw === null) return raw;
+  const r = { ...(raw as Record<string, unknown>) };
+  const legacy = r.autoLockMinutes;
+  delete r.autoLockMinutes;
+  if (
+    r.autoLockSeconds === undefined &&
+    typeof legacy === 'number' &&
+    Number.isFinite(legacy) &&
+    legacy > 0
+  ) {
+    const secs = legacy * 60;
+    const fit = [...AUTO_LOCK_OPTIONS].filter((o) => o > 0 && o <= secs).pop();
+    r.autoLockSeconds = fit ?? 30;
+  }
+  return r;
 }
 
 /** Come mergeSettings ma non lancia: valori salvati non validi tornano ai default. */
 export function safeSettings(raw: unknown): Settings {
   try {
-    return mergeSettings(DEFAULT_SETTINGS, raw as Partial<Settings>);
+    return mergeSettings(DEFAULT_SETTINGS, migrateLegacy(raw) as Partial<Settings>);
   } catch {
     return DEFAULT_SETTINGS;
   }

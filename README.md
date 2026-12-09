@@ -62,12 +62,17 @@ Se `npm install` non scarica il binario di Electron: `node node_modules/electron
   ancora ciò che l'app ha copiato) e al blocco.
 - Le password transitano verso l'interfaccia solo su richiesta esplicita (dettaglio di una voce); la copia avviene dal
   processo principale.
-- **Blocco automatico:** il timer di inattività vive nel processo principale (predefinito 5 minuti, configurabile da 1
-  a 120 dal pulsante "Impostazioni", salvato in `config.json`). L'interfaccia segnala solo l'attività di mouse e tastiera
-  (al massimo ogni 5 secondi). Il vault si blocca anche quando Windows viene bloccato o il PC va in sospensione. Al blocco
-  vengono azzerate le chiavi, dimenticato il contenuto, svuotati gli appunti e smontata la schermata del vault; per
-  sbloccare servono di nuovo le credenziali. Le impostazioni si possono cambiare solo a vault sbloccato. Se il blocco
-  scatta durante un salvataggio, il contenuto non rientra in memoria.
+- **Blocco automatico:** il timer di inattività vive nel processo principale (`VaultService.armLockTimer`), non nella
+  pagina. Opzioni in "Impostazioni" (salvate in `config.json`): **30 secondi, 1, 2, 5 minuti (predefinito) o Mai** (solo
+  blocco manuale). Il timer riparte a ogni interazione: l'interfaccia segnala mouse, click, tastiera, rotella, tocco e
+  menu (al massimo una volta al secondo) e il processo principale conta anche ogni tasto premuto nella finestra
+  (`before-input-event`). Il timer continua a scorrere anche con la finestra minimizzata: a scadenza il vault si blocca e
+  al ripristino compare lo sblocco. La spunta **"Blocca immediatamente alla minimizzazione"** (spenta di default) blocca
+  subito alla minimizzazione, a prescindere dal timer. Il vault si blocca anche quando Windows viene bloccato o il PC va
+  in sospensione. Al blocco vengono azzerate le chiavi, dimenticato il contenuto, svuotati gli appunti e smontata la
+  schermata del vault; per sbloccare servono di nuovo le credenziali. Le impostazioni si cambiano solo a vault sbloccato.
+  Chi aveva salvato il vecchio valore in minuti viene migrato all'opzione più vicina senza allungare l'attesa (es. 15 min
+  → 5 min).
 - Limite noto: JavaScript non garantisce l'azzeramento della memoria; le chiavi vengono azzerate al blocco (best effort).
   Gli appunti di Windows possono essere registrati dalla cronologia degli appunti o da software di terze parti.
 
@@ -175,18 +180,18 @@ Dal pulsante "Dati":
 
 ## Stato delle fasi
 
-| Fase | Contenuto                                                                                                                          | Stato                               |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| 0    | Scheletro, hardening, lint, test                                                                                                   | fatta                               |
-| 1    | Core crittografico, sblocco con master password, setup con recovery key                                                            | fatta (secondo fattore disattivato) |
-| 2    | Vault: aggiungi/modifica/elimina, ricerca live, ordinamento, copia rapida                                                          | fatta                               |
-| 3    | Generatore di password (CSPRNG, 8-64 caratteri, robustezza, copia, "Usa questa")                                                   | fatta                               |
-| 4    | Blocco automatico configurabile (1-120 min, predefinito 5), impostazioni, azzeramento dello stato                                  | fatta                               |
-| 5    | Modello a tipi (login, chiave API, PIN, nota sicura, credenziali multiple), migrazione v1→v2                                       | fatta                               |
-| 6    | Cestino (30 giorni), icone per categoria, promemoria scadenze, suggerimenti URL, robustezza nel modulo, importazione CSV e modello | fatta                               |
-| 7    | Esportazione cifrata (.vpbackup) e ripristino da backup                                                                            | fatta                               |
-| 8    | Generatore di passphrase, audit delle password, scorciatoia globale di blocco                                                      | fatta                               |
-| 9    | Packaging installer Windows                                                                                                        | da fare                             |
+| Fase | Contenuto                                                                                                                                          | Stato                               |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| 0    | Scheletro, hardening, lint, test                                                                                                                   | fatta                               |
+| 1    | Core crittografico, sblocco con master password, setup con recovery key                                                                            | fatta (secondo fattore disattivato) |
+| 2    | Vault: aggiungi/modifica/elimina, ricerca live, ordinamento, copia rapida                                                                          | fatta                               |
+| 3    | Generatore di password (CSPRNG, 8-64 caratteri, robustezza, copia, "Usa questa")                                                                   | fatta                               |
+| 4    | Blocco automatico configurabile (30 s / 1 / 2 / 5 min / mai, predefinito 5 min), blocco alla minimizzazione, impostazioni, azzeramento dello stato | fatta                               |
+| 5    | Modello a tipi (login, chiave API, PIN, nota sicura, credenziali multiple), migrazione v1→v2                                                       | fatta                               |
+| 6    | Cestino (30 giorni), icone per categoria, promemoria scadenze, suggerimenti URL, robustezza nel modulo, importazione CSV e modello                 | fatta                               |
+| 7    | Esportazione cifrata (.vpbackup) e ripristino da backup                                                                                            | fatta                               |
+| 8    | Generatore di passphrase, audit delle password, scorciatoia globale di blocco                                                                      | fatta                               |
+| 9    | Packaging installer Windows                                                                                                                        | da fare                             |
 
 ## Da fare in futuro
 
