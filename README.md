@@ -93,6 +93,21 @@ Android (Capacitor, frontend React riusato) è **futuro** e non implementato. `c
 (`electron/`); Android = plugin Capacitor + BiometricPrompt/Keystore. Il lint impedisce al core di importare API di
 piattaforma.
 
+## Tipi di voce
+
+Ogni voce ha un `type` e i suoi campi sono descritti da un registro unico (`core/vault/types.ts`): modulo, dettaglio,
+mascheramento, copia, ricerca e scadenze lo leggono da lì. Aggiungere un tipo significa aggiungere una voce al registro.
+
+- **I valori sensibili** (password, PIN, codici, chiavi, contenuto delle note) sono nascosti di default, non compaiono
+  nella lista né nella ricerca e arrivano all'interfaccia solo con "Mostra" o in modifica. "Copia" li mette negli appunti
+  dal processo principale, che si svuotano dopo 30 secondi.
+- **Mascheramento parziale:** mai per password e PIN. Solo codici seriali e chiavi API lunghi almeno 12 caratteri
+  mostrano le ultime 4 cifre.
+- **Migrazione:** il vault passa dal formato interno v1 al v2 all'apertura (ogni voce diventa un "login", senza perdita
+  di dati). Prima di riscrivere il file viene conservata una copia `vault.enc.v1.bak`. Il test di migrazione usa un vault
+  reale generato dalla versione precedente (`tests/fixtures/vault-v1.fixture.json`, password di prova nel test).
+  Una versione vecchia dell'app davanti a un vault v2 segnala "creato da una versione più recente".
+
 ## Stato delle fasi
 
 | Fase | Contenuto                                                                                         | Stato                               |
