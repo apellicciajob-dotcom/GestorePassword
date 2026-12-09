@@ -14,7 +14,7 @@ export interface CsvRow {
 }
 
 export function parseCsv(input: string): CsvRow[] {
-  let text = input.startsWith('﻿') ? input.slice(1) : input;
+  let text = input.replace(new RegExp(`^${BOM}+`), '');
   text = text.replace(/\r\n?/g, '\n');
   const firstLine = text.split('\n', 1)[0] ?? '';
   const delimiter = ([',', ';', '\t'] as const)

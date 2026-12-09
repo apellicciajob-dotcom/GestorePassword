@@ -3,8 +3,11 @@ import { app, dialog, shell, type BrowserWindow } from 'electron';
 import { BACKUP_EXTENSION } from '../core';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { cleanTemplateDir, openTemplateFile, type TemplateOpenResult } from './template-file';
 
-const BOM = String.fromCharCode(0xfeff);
+/** Cartella temporanea del modello CSV aperto con Excel. */
+export const templateDir = (): string => path.join(app.getPath('temp'), 'VaultPersonale');
+export const cleanTemplate = (): Promise<boolean> => cleanTemplateDir(templateDir());
 const MAX_BACKUP_BYTES = 64 * 1024 * 1024;
 export const MAX_CSV_BYTES = 10 * 1024 * 1024;
 
@@ -13,6 +16,8 @@ export interface FilePort {
   pickCsv(): Promise<{ name: string; text: string } | null>;
   /** Salvataggio di un CSV; false se l'utente annulla. */
   saveCsv(defaultName: string, text: string): Promise<boolean>;
+  /** Scrive il modello in una cartella temporanea e lo apre con il programma predefinito per i .csv. */
+  openTemplate(text: string): Promise<TemplateOpenResult>;
   /** Dove salvare il backup: l'utente sceglie liberamente cartella e nome. Restituisce il percorso o null se annulla. */
   saveBackup(defaultName: string, bytes: Uint8Array): Promise<string | null>;
   /** Selettore di un file .vpbackup; null se annulla. */
@@ -50,10 +55,11 @@ export function createFilePort(getWindow: () => BrowserWindow | null): FilePort 
         ? await dialog.showSaveDialog(win, options)
         : await dialog.showSaveDialog(options);
       if (r.canceled || !r.filePath) return false;
-      // BOM UTF-8: Excel legge correttamente le lettere accentate.
-      await fs.writeFile(r.filePath, BOM + text, 'utf8');
+      // Il testo del modello inizia già con il BOM UTF-8 (Excel legge bene le lettere accentate).
+      await fs.writeFile(r.filePath, text, 'utf8');
       return true;
     },
+    openTemplate: (text) => openTemplateFile(templateDir(), text, (f) => shell.openPath(f)),
     async saveBackup(defaultName, bytes) {
       const win = getWindow();
       const options = {

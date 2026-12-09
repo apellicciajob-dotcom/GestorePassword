@@ -28,6 +28,7 @@ const api: VaultApi = {
   convertToMultiple: (id) => call('vault:convert', id),
   importCsvCancel: () => call('import:cancel'),
   saveCsvTemplate: () => call('import:template'),
+  openCsvTemplate: () => call('import:openTemplate'),
   exportBackup: (password) => call('backup:export', password),
   restorePick: () => call('backup:pick'),
   restorePreview: (password) => call('backup:preview', password),

@@ -145,6 +145,8 @@ export interface VaultApi {
   importCsvCancel(): Promise<ApiResult<null>>;
   /** Salva il modello CSV dove sceglie l'utente; false se annullato. */
   saveCsvTemplate(): Promise<ApiResult<boolean>>;
+  /** Apre il modello CSV con il programma predefinito (file temporaneo, cancellato alla chiusura). */
+  openCsvTemplate(): Promise<ApiResult<{ opened: boolean; path: string; message?: string }>>;
   /** Chiede dove salvare (qualsiasi cartella, anche di rete) e scrive il backup cifrato con la master password. */
   exportBackup(
     password: string,

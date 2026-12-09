@@ -112,6 +112,7 @@ export function registerIpc(
     return null;
   });
   handle('import:template', () => files.saveCsv('modello-importazione.csv', csvTemplate()));
+  handle('import:openTemplate', () => files.openTemplate(csvTemplate()));
   handle('backup:export', async (password: unknown) => {
     const { bytes, entries } = await service.createBackup(str(password, 'Password', 1000));
     const location = await files.saveBackup(service.backupFileName(), bytes);

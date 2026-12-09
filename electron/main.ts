@@ -16,7 +16,7 @@ import {
 } from 'electron';
 import path from 'node:path';
 import { FileSettingsStore, getCredentialName } from './config';
-import { createFilePort } from './files';
+import { cleanTemplate, createFilePort } from './files';
 import { registerIpc, type SenderEvent } from './ipc';
 import { createSecondFactor } from './os-auth';
 import { FileVaultStorage } from './storage/fileStorage';
@@ -38,7 +38,10 @@ let vaultService: VaultService | null = null;
 /** Cartella dati: %APPDATA%/<nome app>. VAULT_DATA_DIR serve solo per test/sviluppo isolati. */
 const dataDir = (): string => process.env.VAULT_DATA_DIR ?? app.getPath('userData');
 
-app.on('will-quit', () => globalShortcut.unregisterAll());
+app.on('will-quit', () => {
+  globalShortcut.unregisterAll();
+  void cleanTemplate(); // il modello CSV temporaneo non deve restare in giro
+});
 
 /** Porta la finestra in primo piano, anche se minimizzata o coperta (Windows limita il "rubare" il focus). */
 function bringToFront(): void {
@@ -147,6 +150,7 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   void app.whenReady().then(() => {
+    void cleanTemplate(); // resti di una sessione precedente (file che era ancora aperto in Excel)
     // Nega ogni richiesta di permessi (camera, microfono, geolocalizzazione, ecc.).
     session.defaultSession.setPermissionRequestHandler((_wc, _perm, callback) => callback(false));
     session.defaultSession.setPermissionCheckHandler(() => false);

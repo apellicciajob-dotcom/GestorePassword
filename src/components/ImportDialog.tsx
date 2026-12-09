@@ -54,6 +54,18 @@ export default function ImportDialog({
     if (r.data) setInfo('Modello salvato. Compilalo (una riga per voce) e importalo da qui.');
   }
 
+  async function openTemplate() {
+    setError('');
+    setInfo('');
+    const r = await run(api.openCsvTemplate());
+    if (r.error !== undefined) return setError(r.error);
+    if (r.data.opened)
+      setInfo(
+        'Modello aperto. Compilalo, salvalo come CSV e poi importalo da qui. Il file temporaneo viene cancellato alla chiusura dell’app.',
+      );
+    else setError(r.data.message ?? `Apri il file a mano: ${r.data.path}`);
+  }
+
   async function confirm() {
     setBusy(true);
     const r = await run(api.importCsvConfirm(type));
@@ -131,6 +143,13 @@ export default function ImportDialog({
             {error && <p className="error">{error}</p>}
             {info && <p className="muted">{info}</p>}
             <div className="row end">
+              <button
+                className="btn"
+                onClick={openTemplate}
+                data-tip="Apre subito il modello con Excel (o il programma predefinito per i CSV), senza scegliere dove salvarlo. Il file temporaneo si cancella alla chiusura dell’app."
+              >
+                Apri modello con Excel
+              </button>
               <button
                 className="btn"
                 onClick={template}
