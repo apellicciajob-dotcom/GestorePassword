@@ -6,8 +6,10 @@ import EntryForm from '../components/EntryForm';
 import EntryList from '../components/EntryList';
 import GeneratorPanel from '../components/GeneratorPanel';
 import SecondFactorBadge from '../components/SecondFactorBadge';
+import SettingsDialog from '../components/SettingsDialog';
 import Toast from '../components/Toast';
 import { api, run } from '../lib/api';
+import { useActivityReporter } from '../lib/useActivity';
 
 type Mode =
   | { kind: 'empty' }
@@ -21,8 +23,10 @@ export default function VaultScreen({
   onLocked,
 }: {
   status: VaultStatus;
-  onLocked: (s: VaultStatus) => void;
+  /** `automatic` = bloccato dal sistema (inattività, blocco schermo), non dall'utente. */
+  onLocked: (s: VaultStatus, automatic: boolean) => void;
 }) {
+  useActivityReporter();
   const [entries, setEntries] = useState<EntrySummary[]>([]);
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<Mode>({ kind: 'empty' });
@@ -30,6 +34,7 @@ export default function VaultScreen({
   const [formError, setFormError] = useState('');
   const [toast, setToast] = useState('');
   const [genOpen, setGenOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [suggested, setSuggested] = useState<{ value: string; id: number }>({ value: '', id: 0 });
 
   const refresh = useCallback(async () => {
@@ -55,7 +60,7 @@ export default function VaultScreen({
   useEffect(
     () =>
       api.onLocked(() => {
-        void run(api.getStatus()).then((r) => r.data && onLocked(r.data));
+        void run(api.getStatus()).then((r) => r.data && onLocked(r.data, true));
       }),
     [onLocked],
   );
@@ -104,7 +109,7 @@ export default function VaultScreen({
 
   async function lock() {
     const r = await run(api.lock());
-    if (r.data) onLocked(r.data);
+    if (r.data) onLocked(r.data, false);
   }
 
   return (
@@ -115,6 +120,9 @@ export default function VaultScreen({
         <span className="spacer" />
         <button className="btn" onClick={() => setGenOpen((o) => !o)} aria-pressed={genOpen}>
           Generatore
+        </button>
+        <button className="btn" onClick={() => setSettingsOpen(true)}>
+          Impostazioni
         </button>
         <button className="btn" onClick={lock}>
           Blocca ora
@@ -192,6 +200,7 @@ export default function VaultScreen({
           />
         )}
       </div>
+      {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} onSaved={setToast} />}
       {toast && <Toast message={toast} onDone={() => setToast('')} />}
     </div>
   );

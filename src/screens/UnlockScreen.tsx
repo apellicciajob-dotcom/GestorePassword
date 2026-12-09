@@ -10,9 +10,11 @@ import { api, run } from '../lib/api';
  */
 export default function UnlockScreen({
   status,
+  notice = '',
   onDone,
 }: {
   status: VaultStatus;
+  notice?: string;
   onDone: (s: VaultStatus) => void;
 }) {
   const [pw, setPw] = useState('');
@@ -43,6 +45,11 @@ export default function UnlockScreen({
       <form className="card" onSubmit={submit}>
         <h1>VaultPersonale</h1>
         <SecondFactorBadge status={status.secondFactor} />
+        {notice && (
+          <p className="notice" role="status">
+            {notice}
+          </p>
+        )}
         {status.secondFactor.active && (
           <ol className="steps" aria-label="Passaggi di sblocco">
             <li className="current">1 · Master password</li>

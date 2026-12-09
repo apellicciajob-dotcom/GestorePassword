@@ -531,3 +531,28 @@ input[type='range'],
 input[type='checkbox'] {
   accent-color: var(--accent);
 }
+
+/* Impostazioni e avvisi */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  z-index: 10;
+}
+.dialog {
+  max-width: 460px;
+}
+.row.wrap {
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.notice {
+  background: var(--surface-2);
+  border-left: 4px solid var(--accent);
+  padding: 8px 12px;
+  border-radius: 8px;
+  margin: 12px 0 0;
+}

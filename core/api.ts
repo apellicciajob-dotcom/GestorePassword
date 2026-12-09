@@ -3,9 +3,10 @@
  * Il renderer non riceve MAI chiavi né l'intero vault: solo riassunti delle voci, e la password
  * di una singola voce solo su richiesta esplicita (`getEntry`).
  */
+import type { Settings } from './settings';
 import type { EntryInput } from './vault/model';
 
-export type { EntryInput };
+export type { EntryInput, Settings };
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; code: string; message: string };
 
@@ -54,6 +55,11 @@ export interface VaultApi {
   ): Promise<ApiResult<{ clearsInSeconds: number }>>;
   /** Copia un testo (es. password generata) negli appunti dal main, con svuotamento automatico. */
   copyText(text: string): Promise<ApiResult<{ clearsInSeconds: number }>>;
+  getSettings(): Promise<ApiResult<Settings>>;
+  /** Modifica le impostazioni (solo a vault sbloccato) e le applica subito. */
+  setSettings(patch: Partial<Settings>): Promise<ApiResult<Settings>>;
+  /** Segnala attività dell'utente (mouse/tastiera): azzera il timer di inattività. Nessuna risposta. */
+  reportActivity(): void;
   /** Notifica di blocco avviato dal main (es. blocco automatico). Restituisce la funzione per annullare. */
   onLocked(callback: () => void): () => void;
 }

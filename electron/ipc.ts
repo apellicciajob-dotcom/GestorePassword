@@ -5,9 +5,12 @@
  *  - restituisce { ok, data } oppure { ok:false, code, message } con testi sicuri per l'utente.
  */
 import { app, ipcMain, type IpcMainInvokeEvent } from 'electron';
-import type { ApiResult, EntryInput } from '../core';
+import type { ApiResult, EntryInput, Settings } from '../core';
 import { AppError, describeError } from './errors';
 import type { VaultService } from './vault-service';
+
+/** Ciò che serve per riconoscere l'origine di una richiesta IPC (valido per invoke e send). */
+export type SenderEvent = Pick<IpcMainInvokeEvent, 'senderFrame'>;
 
 function str(v: unknown, label: string, max = 10_000): string {
   if (typeof v !== 'string' || v.length > max)
@@ -22,7 +25,7 @@ function input(v: unknown): EntryInput {
 
 export function registerIpc(
   service: VaultService,
-  isTrustedSender: (e: IpcMainInvokeEvent) => boolean,
+  isTrustedSender: (e: SenderEvent) => boolean,
 ): void {
   const handle = <A extends unknown[], T>(channel: string, fn: (...args: A) => Promise<T> | T) =>
     ipcMain.handle(channel, async (event, ...args): Promise<ApiResult<T>> => {
@@ -73,6 +76,16 @@ export function registerIpc(
   handle('vault:delete', async (id: unknown) => {
     await service.deleteEntry(str(id, 'Id', 100));
     return null;
+  });
+  handle('settings:get', () => service.getSettings());
+  handle('settings:set', (patch: unknown) => {
+    if (!patch || typeof patch !== 'object')
+      throw new AppError('INVALID_INPUT', 'Impostazioni non valide.');
+    return service.updateSettings(patch as Partial<Settings>);
+  });
+  // Segnalazione di attività: nessuna risposta (canale a senso unico), ignorata se non attendibile.
+  ipcMain.on('vault:activity', (event) => {
+    if (isTrustedSender(event)) service.activity();
   });
   handle('clipboard:copyText', (text: unknown) => service.copyText(str(text, 'Testo', 10_000)));
   handle('vault:copy', (id: unknown, field: unknown) =>

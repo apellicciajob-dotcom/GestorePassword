@@ -1,0 +1,6 @@
+# Normalizza i fine riga: LF nel repository, nessuna conversione sui file binari.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.node binary
+*.enc binary

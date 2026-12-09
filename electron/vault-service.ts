@@ -4,6 +4,7 @@
  * così è testabile senza avviare l'app.
  */
 import {
+  DEFAULT_SETTINGS,
   createEntry,
   createVault,
   decodeVaultData,
@@ -11,7 +12,9 @@ import {
   encodeVaultData,
   estimateStrength,
   lockVault,
+  mergeSettings,
   newDeviceChallenge,
+  safeSettings,
   searchEntries,
   sealVault,
   unlockWithDevice,
@@ -24,6 +27,7 @@ import {
   type EntrySummary,
   type PasswordVerified,
   type SecondFactorProvider,
+  type Settings,
   type UnlockedVault,
   type VaultData,
   type VaultStatus,
@@ -37,11 +41,19 @@ export interface ClipboardPort {
   readText(): string | Promise<string>;
 }
 
+/** Persistenza delle impostazioni non sensibili (su desktop: config.json). */
+export interface SettingsStore {
+  load(): Promise<unknown>;
+  save(settings: Settings): Promise<void>;
+}
+
 export interface VaultServiceOptions {
   storage: VaultStorage;
+  /** Se assente, le impostazioni restano ai valori predefiniti e non vengono salvate. */
+  settings?: SettingsStore;
   secondFactor: SecondFactorProvider;
   clipboard: ClipboardPort;
-  /** Chiamato quando il vault si blocca per iniziativa del servizio (es. blocco automatico). */
+  /** Chiamato quando il vault si blocca da solo (inattività, blocco schermo, sospensione). */
   onLocked?: () => void;
   /** Secondi prima di cancellare gli appunti dopo una copia. */
   clipboardClearSeconds?: number;
@@ -62,6 +74,8 @@ export class VaultService {
   private blockedUntil = 0;
   private clipboardTimer: ReturnType<typeof setTimeout> | null = null;
   private lastCopied: string | null = null;
+  private settings: Settings = DEFAULT_SETTINGS;
+  private lockTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly o: VaultServiceOptions) {}
 
@@ -117,6 +131,7 @@ export class VaultService {
     this.vault = this.pending.vault;
     this.data = this.pending.data;
     this.pending = null;
+    await this.startSession();
   }
 
   cancelSetup(): void {
@@ -178,6 +193,17 @@ export class VaultService {
     this.vault = vault;
     this.failures = 0;
     this.blockedUntil = 0;
+    await this.startSession();
+  }
+
+  /** Inizio sessione: carica le impostazioni e avvia il timer di inattività. */
+  private async startSession(): Promise<void> {
+    try {
+      this.settings = safeSettings(await this.o.settings?.load());
+    } catch {
+      this.settings = DEFAULT_SETTINGS; // impostazioni illeggibili: valori predefiniti
+    }
+    this.armLockTimer();
   }
 
   /** Sblocco: master password, poi (se il vault lo richiede) il secondo fattore del dispositivo. */
@@ -218,11 +244,54 @@ export class VaultService {
     }
   }
 
+  /** Blocco: azzera le chiavi, dimentica il contenuto, ferma il timer e svuota gli appunti. */
   lock(): void {
+    if (this.lockTimer) clearTimeout(this.lockTimer);
+    this.lockTimer = null;
     if (this.vault) lockVault(this.vault);
     this.vault = null;
     this.data = null;
     this.clearClipboardNow();
+  }
+
+  /** Blocco per iniziativa del sistema (inattività, blocco schermo, sospensione): avvisa anche l'interfaccia. */
+  lockAutomatically(): void {
+    if (!this.vault) return;
+    this.lock();
+    this.o.onLocked?.();
+  }
+
+  // ---------- inattività e impostazioni ----------
+
+  private armLockTimer(): void {
+    if (this.lockTimer) clearTimeout(this.lockTimer);
+    this.lockTimer = null;
+    if (!this.vault) return;
+    this.lockTimer = setTimeout(
+      () => this.lockAutomatically(),
+      this.settings.autoLockMinutes * 60_000,
+    );
+    this.lockTimer.unref?.();
+  }
+
+  /** L'utente è attivo: riparte il conto alla rovescia. Ignorato se il vault è bloccato. */
+  activity(): void {
+    if (this.vault) this.armLockTimer();
+  }
+
+  getSettings(): Settings {
+    this.requireUnlocked();
+    return { ...this.settings };
+  }
+
+  /** Cambia le impostazioni (solo a vault sbloccato: da bloccato non si può indebolire il blocco). */
+  async updateSettings(patch: Partial<Settings>): Promise<Settings> {
+    this.requireUnlocked();
+    const next = mergeSettings(this.settings, patch);
+    await this.o.settings?.save(next);
+    this.settings = next;
+    this.armLockTimer();
+    return { ...next };
   }
 
   // ---------- voci ----------
@@ -237,7 +306,8 @@ export class VaultService {
     const { vault } = this.requireUnlocked();
     const bytes = await sealVault(vault, encodeVaultData(next));
     await this.o.storage.write(bytes);
-    this.data = next;
+    // Se nel frattempo il vault si è bloccato, il contenuto non deve rientrare in memoria.
+    if (this.vault === vault) this.data = next;
   }
 
   private find(id: string) {

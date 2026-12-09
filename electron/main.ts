@@ -4,18 +4,10 @@
  * (via IPC) le sole operazioni che il renderer può richiedere. Il renderer non ha
  * accesso a Node, al filesystem o alla crittografia: tutto passa da qui.
  */
-import {
-  app,
-  BrowserWindow,
-  clipboard,
-  Menu,
-  session,
-  shell,
-  type IpcMainInvokeEvent,
-} from 'electron';
+import { app, BrowserWindow, clipboard, Menu, powerMonitor, session, shell } from 'electron';
 import path from 'node:path';
-import { getCredentialName } from './config';
-import { registerIpc } from './ipc';
+import { FileSettingsStore, getCredentialName } from './config';
+import { registerIpc, type SenderEvent } from './ipc';
 import { createSecondFactor } from './os-auth';
 import { FileVaultStorage } from './storage/fileStorage';
 import { VaultService } from './vault-service';
@@ -25,7 +17,7 @@ const DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL;
 const isDev = Boolean(DEV_SERVER_URL);
 
 /** Origine consentita per le chiamate IPC. */
-export function isTrustedSender(event: IpcMainInvokeEvent): boolean {
+export function isTrustedSender(event: SenderEvent): boolean {
   const url = event.senderFrame?.url ?? '';
   return isDev ? url.startsWith(DEV_SERVER_URL as string) : url.startsWith('file://');
 }
@@ -39,6 +31,7 @@ function createVaultService(): VaultService {
   const dir = dataDir();
   return new VaultService({
     storage: new FileVaultStorage(dir),
+    settings: new FileSettingsStore(dir),
     secondFactor: createSecondFactor({
       credentialName: () => getCredentialName(dir),
       getWindowHandle: () => mainWindow?.getNativeWindowHandle(),
@@ -129,7 +122,11 @@ if (!app.requestSingleInstanceLock()) {
       ]),
     );
 
-    registerIpc(createVaultService(), isTrustedSender);
+    const service = createVaultService();
+    registerIpc(service, isTrustedSender);
+    // Blocca anche quando l'utente blocca Windows o il PC va in sospensione.
+    powerMonitor.on('lock-screen', () => service.lockAutomatically());
+    powerMonitor.on('suspend', () => service.lockAutomatically());
     createWindow();
 
     app.on('activate', () => {

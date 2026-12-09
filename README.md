@@ -3,7 +3,7 @@
 Gestore di password personale (MVP): locale, cifrato a riposo. Electron + React + TypeScript.
 Nessun backend, nessun cloud. GitHub è usato solo come repository del codice; il NAS solo per backup manuali.
 
-> **Stato:** Fasi 0-3 (scheletro, sblocco con master password, vault con ricerca, generatore).
+> **Stato:** Fasi 0-4 (scheletro, sblocco con master password, vault con ricerca, generatore, blocco automatico).
 > Piattaforma attuale: **solo Windows**. macOS e Android sono rimandati.
 
 ## ⚠ Modalità temporanea: secondo fattore DISATTIVATO
@@ -62,6 +62,12 @@ Se `npm install` non scarica il binario di Electron: `node node_modules/electron
   ancora ciò che l'app ha copiato) e al blocco.
 - Le password transitano verso l'interfaccia solo su richiesta esplicita (dettaglio di una voce); la copia avviene dal
   processo principale.
+- **Blocco automatico:** il timer di inattività vive nel processo principale (predefinito 5 minuti, configurabile da 1
+  a 120 dal pulsante "Impostazioni", salvato in `config.json`). L'interfaccia segnala solo l'attività di mouse e tastiera
+  (al massimo ogni 5 secondi). Il vault si blocca anche quando Windows viene bloccato o il PC va in sospensione. Al blocco
+  vengono azzerate le chiavi, dimenticato il contenuto, svuotati gli appunti e smontata la schermata del vault; per
+  sbloccare servono di nuovo le credenziali. Le impostazioni si possono cambiare solo a vault sbloccato. Se il blocco
+  scatta durante un salvataggio, il contenuto non rientra in memoria.
 - Limite noto: JavaScript non garantisce l'azzeramento della memoria; le chiavi vengono azzerate al blocco (best effort).
   Gli appunti di Windows possono essere registrati dalla cronologia degli appunti o da software di terze parti.
 
@@ -89,14 +95,14 @@ piattaforma.
 
 ## Stato delle fasi
 
-| Fase | Contenuto                                                                        | Stato                               |
-| ---- | -------------------------------------------------------------------------------- | ----------------------------------- |
-| 0    | Scheletro, hardening, lint, test                                                 | fatta                               |
-| 1    | Core crittografico, sblocco con master password, setup con recovery key          | fatta (secondo fattore disattivato) |
-| 2    | Vault: aggiungi/modifica/elimina, ricerca live, ordinamento, copia rapida        | fatta                               |
-| 3    | Generatore di password (CSPRNG, 8-64 caratteri, robustezza, copia, "Usa questa") | fatta                               |
-| 4    | Blocco automatico configurabile                                                  | da fare                             |
-| 5    | Packaging installer Windows                                                      | da fare                             |
+| Fase | Contenuto                                                                                         | Stato                               |
+| ---- | ------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| 0    | Scheletro, hardening, lint, test                                                                  | fatta                               |
+| 1    | Core crittografico, sblocco con master password, setup con recovery key                           | fatta (secondo fattore disattivato) |
+| 2    | Vault: aggiungi/modifica/elimina, ricerca live, ordinamento, copia rapida                         | fatta                               |
+| 3    | Generatore di password (CSPRNG, 8-64 caratteri, robustezza, copia, "Usa questa")                  | fatta                               |
+| 4    | Blocco automatico configurabile (1-120 min, predefinito 5), impostazioni, azzeramento dello stato | fatta                               |
+| 5    | Packaging installer Windows                                                                       | da fare                             |
 
 ## Da fare in futuro
 

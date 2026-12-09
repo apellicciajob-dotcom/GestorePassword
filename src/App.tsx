@@ -9,6 +9,7 @@ import { api, run } from './lib/api';
 export default function App() {
   const [status, setStatus] = useState<VaultStatus | null>(null);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
 
   useEffect(() => {
     void run(api.getStatus()).then((r) =>
@@ -29,6 +30,26 @@ export default function App() {
       </main>
     );
   if (status.phase === 'setup') return <SetupScreen status={status} onDone={setStatus} />;
-  if (status.phase === 'locked') return <UnlockScreen status={status} onDone={setStatus} />;
-  return <VaultScreen status={status} onLocked={setStatus} />;
+  if (status.phase === 'locked') {
+    return (
+      <UnlockScreen
+        status={status}
+        notice={notice}
+        onDone={(s) => {
+          setNotice('');
+          setStatus(s);
+        }}
+      />
+    );
+  }
+  return (
+    <VaultScreen
+      status={status}
+      onLocked={(s, automatic) => {
+        // Cambiare schermata smonta il vault: voci, password mostrate e moduli spariscono dalla memoria dell'interfaccia.
+        setNotice(automatic ? 'Il vault è stato bloccato automaticamente.' : '');
+        setStatus(s);
+      }}
+    />
+  );
 }

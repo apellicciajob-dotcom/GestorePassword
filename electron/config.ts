@@ -1,25 +1,53 @@
-/** Configurazione locale non sensibile (config.json nella cartella dati). */
+/** Configurazione locale NON sensibile (config.json nella cartella dati): impostazioni e nome credenziale. */
 import { randomBytes } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import type { Settings } from '../core';
+import type { SettingsStore } from './vault-service';
 
 interface Config {
   /** Nome casuale della credenziale Windows Hello di questa installazione. */
   credentialName?: string;
+  settings?: unknown;
 }
 
-export async function getCredentialName(dataDir: string): Promise<string> {
-  const file = path.join(dataDir, 'config.json');
-  let cfg: Config = {};
+const fileOf = (dir: string) => path.join(dir, 'config.json');
+
+async function read(dir: string): Promise<Config> {
   try {
-    cfg = JSON.parse(await fs.readFile(file, 'utf8')) as Config;
+    const parsed = JSON.parse(await fs.readFile(fileOf(dir), 'utf8')) as unknown;
+    return parsed && typeof parsed === 'object' ? (parsed as Config) : {};
   } catch {
-    /* primo avvio o file assente */
+    return {}; // assente o illeggibile: si riparte dai valori predefiniti
   }
+}
+
+/** Scrittura atomica (file temporaneo + rinomina). */
+async function write(dir: string, cfg: Config): Promise<void> {
+  await fs.mkdir(dir, { recursive: true });
+  const tmp = `${fileOf(dir)}.tmp`;
+  await fs.writeFile(tmp, JSON.stringify(cfg, null, 2));
+  await fs.rename(tmp, fileOf(dir));
+}
+
+export async function getCredentialName(dir: string): Promise<string> {
+  const cfg = await read(dir);
   if (!cfg.credentialName) {
     cfg.credentialName = `vaultpersonale-${randomBytes(16).toString('hex')}`;
-    await fs.mkdir(dataDir, { recursive: true });
-    await fs.writeFile(file, JSON.stringify(cfg));
+    await write(dir, cfg);
   }
   return cfg.credentialName;
+}
+
+export class FileSettingsStore implements SettingsStore {
+  constructor(private readonly dir: string) {}
+
+  async load(): Promise<unknown> {
+    return (await read(this.dir)).settings;
+  }
+
+  async save(settings: Settings): Promise<void> {
+    const cfg = await read(this.dir);
+    await write(this.dir, { ...cfg, settings });
+  }
 }
