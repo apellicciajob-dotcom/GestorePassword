@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { RestorePreview } from '../../core/api';
 import { api, run } from '../lib/api';
+import DialogHead from './DialogHead';
 import PasswordField from './PasswordField';
 
 /** Ripristino in 3 passi: file, password del backup (anteprima, nulla viene toccato), conferma. */
@@ -71,7 +72,7 @@ export default function RestoreDialog({
       onMouseDown={(e) => e.target === e.currentTarget && !busy && close()}
     >
       <div className="card dialog wide" role="dialog" aria-modal="true" aria-labelledby="rs-title">
-        <h2 id="rs-title">Ripristina da backup</h2>
+        <DialogHead id="rs-title" title="Ripristina da backup" onClose={close} disabled={busy} />
         {!fileName && (
           <>
             <p>
@@ -97,6 +98,7 @@ export default function RestoreDialog({
             <PasswordField
               id="rs-pw"
               label="Password del backup"
+              tip="La master password che avevi quando hai creato il backup (può essere diversa da quella di adesso)."
               value={pw}
               onChange={(e) => setPw(e.target.value)}
               autoFocus
@@ -128,7 +130,7 @@ export default function RestoreDialog({
             </p>
             <fieldset className="radio-row column">
               <legend className="label-like">Come ripristinare</legend>
-              <label>
+              <label data-tip="Sicuro: aggiunge le voci mancanti e tiene la copia più recente. Non toglie niente.">
                 <input
                   type="radio"
                   name="rs-mode"
@@ -140,7 +142,7 @@ export default function RestoreDialog({
                   aggiorna {preview.updated} con la copia più recente; non elimina nulla.
                 </span>
               </label>
-              <label>
+              <label data-tip="Attenzione: il vault diventa identico al backup. Le voci create dopo il backup andrebbero perse (resta una copia del file attuale).">
                 <input
                   type="radio"
                   name="rs-mode"

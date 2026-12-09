@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import { suggestSites, type SiteSuggestion } from '../../core/sites';
 import { api, run } from '../lib/api';
+import Info from './Info';
 
 /**
  * Campo "nome" con suggerimenti da un elenco locale di siti comuni. Scegliendone uno si compila anche
@@ -15,6 +16,7 @@ export default function NameSuggest({
   onBlurName,
   onError,
   withUrl,
+  tip,
 }: {
   id: string;
   label: string;
@@ -25,6 +27,7 @@ export default function NameSuggest({
   onError: (m: string) => void;
   /** Il tipo ha un campo URL: ha senso suggerire siti e cercare sul web. */
   withUrl: boolean;
+  tip?: string;
 }) {
   const listId = useId();
   const [open, setOpen] = useState(false);
@@ -41,7 +44,9 @@ export default function NameSuggest({
 
   return (
     <div className="field suggest">
-      <label htmlFor={id}>{label} *</label>
+      <label htmlFor={id}>
+        {label} *{tip && <Info text={tip} />}
+      </label>
       <input
         id={id}
         value={value}
@@ -101,6 +106,7 @@ export default function NameSuggest({
           <button
             type="button"
             className="btn small"
+            data-tip="Apre il browser con una ricerca del nome, per trovare l’indirizzo giusto"
             onClick={async () => {
               const r = await run(api.searchWeb(value));
               if (r.error !== undefined) onError(r.error);

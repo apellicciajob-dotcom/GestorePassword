@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import type { VaultStatus } from '../../core/api';
 import PasswordField from '../components/PasswordField';
+import Brand from '../components/Brand';
+import Info from '../components/Info';
 import SecondFactorBadge from '../components/SecondFactorBadge';
 import { api, run } from '../lib/api';
 
@@ -42,8 +44,10 @@ export default function UnlockScreen({
 
   return (
     <main className="center">
-      <form className="card" onSubmit={submit}>
-        <h1>VaultPersonale</h1>
+      <form className="card auth" onSubmit={submit}>
+        <Brand large />
+        <h1>Bentornato</h1>
+        <p className="muted">Inserisci la master password per aprire il tuo vault.</p>
         <SecondFactorBadge status={status.secondFactor} />
         {notice && (
           <p className="notice" role="status">
@@ -59,13 +63,17 @@ export default function UnlockScreen({
         <PasswordField
           id="pw"
           label="Master password"
+          tip="L’unica password da ricordare: apre tutto il vault. Se la dimentichi non si può recuperare."
           value={pw}
           onChange={(e) => setPw(e.target.value)}
           autoFocus
         />
         {useRecovery && (
           <div className="field">
-            <label htmlFor="rk">Recovery key</label>
+            <label htmlFor="rk">
+              Recovery key
+              <Info text="Il codice di emergenza che ti è stato mostrato alla creazione del vault: serve se il secondo fattore (Windows Hello) non è più disponibile." />
+            </label>
             <input
               id="rk"
               value={recoveryKey}
@@ -84,11 +92,17 @@ export default function UnlockScreen({
         <button
           className="btn primary block"
           disabled={!pw || busy || (useRecovery && !recoveryKey)}
+          data-tip="Apre il vault dopo aver verificato la master password"
         >
           {busy ? 'Verifica in corso…' : 'Sblocca'}
         </button>
         {(needRecovery || useRecovery) && (
-          <button type="button" className="btn link" onClick={() => setUseRecovery((v) => !v)}>
+          <button
+            type="button"
+            className="btn link"
+            onClick={() => setUseRecovery((v) => !v)}
+            data-tip="Sblocca con il codice di emergenza, se il secondo fattore non funziona"
+          >
             {useRecovery ? 'Torna allo sblocco normale' : 'Usa la recovery key'}
           </button>
         )}

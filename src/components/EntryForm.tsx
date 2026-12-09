@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import type { EntryFull, EntryInput, EntryType } from '../../core/api';
 import { typeDef } from '../../core/vault/types';
+import { FIELD_HINTS, NAME_HINT, TYPE_HINTS } from '../../core/vault/hints';
 import { guessUrl, looksLikeUrl } from '../../core/sites';
 import IconPicker from './IconPicker';
+import Info from './Info';
 import NameSuggest from './NameSuggest';
 import PasswordField from './PasswordField';
 import StrengthMeter from './StrengthMeter';
@@ -54,9 +56,12 @@ export default function EntryForm({
     <form className="detail" onSubmit={submit}>
       <h2>
         {initial ? 'Modifica' : 'Nuova voce'} · {def.label}
+        <Info text={TYPE_HINTS[type]} />
       </h2>
+      <p className="muted small-text form-lead">I campi con * sono obbligatori.</p>
       <NameSuggest
         id="f-name"
+        tip={NAME_HINT}
         label={def.nameLabel}
         value={name}
         withUrl={hasUrl}
@@ -86,12 +91,14 @@ export default function EntryForm({
         const id = `f-${f.key}`;
         const label = `${f.label}${f.required ? ' *' : ''}`;
         const value = values[f.key] ?? '';
+        const tip = FIELD_HINTS[type][f.key];
         if (f.secret && !f.multiline) {
           return (
             <div key={f.key}>
               <PasswordField
                 id={id}
                 label={label}
+                tip={tip}
                 value={value}
                 onChange={(e) => set(f.key, e.target.value)}
                 maxLength={f.maxLength}
@@ -103,7 +110,10 @@ export default function EntryForm({
         }
         return (
           <div className="field" key={f.key}>
-            <label htmlFor={id}>{label}</label>
+            <label htmlFor={id}>
+              {label}
+              {tip && <Info text={tip} />}
+            </label>
             {f.multiline ? (
               <textarea
                 id={id}
@@ -141,10 +151,24 @@ export default function EntryForm({
       )}
       {error && <p className="error">{error}</p>}
       <div className="row end">
-        <button type="button" className="btn ghost" onClick={onCancel} disabled={busy}>
+        <button
+          type="button"
+          className="btn ghost"
+          onClick={onCancel}
+          disabled={busy}
+          data-tip="Chiude il modulo senza salvare le modifiche"
+        >
           Annulla
         </button>
-        <button className="btn primary" disabled={busy || !name.trim() || missingRequired}>
+        <button
+          className="btn primary"
+          disabled={busy || !name.trim() || missingRequired}
+          data-tip={
+            !name.trim() || missingRequired
+              ? 'Compila prima i campi obbligatori (contrassegnati con *)'
+              : 'Salva la voce nel vault (cifrata)'
+          }
+        >
           {busy ? 'Salvataggio…' : 'Salva'}
         </button>
       </div>

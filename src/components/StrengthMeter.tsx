@@ -5,7 +5,11 @@ export default function StrengthMeter({ password, bits }: { password: string; bi
   const s = bits !== undefined ? entropyToStrength(bits) : estimateStrength(password);
   const empty = bits === undefined && !password;
   return (
-    <div className="strength" aria-live="polite">
+    <div
+      className="strength"
+      aria-live="polite"
+      data-tip="Stima di quanto è difficile indovinare la password. Più bit = più sicura. Puntare almeno a “Buona”."
+    >
       <div className={`strength-bar level-${empty ? 'none' : s.level}`}>
         <span />
       </div>

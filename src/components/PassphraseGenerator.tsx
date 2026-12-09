@@ -10,6 +10,7 @@ import {
   type PassphraseOptions,
 } from '../../core/passphrase';
 import { api, run } from '../lib/api';
+import Info from './Info';
 import StrengthMeter from './StrengthMeter';
 
 const STORAGE_KEY = 'vp.passphrase.options'; // preferenze non sensibili
@@ -87,17 +88,26 @@ export default function PassphraseGenerator({
         <button
           className="btn primary"
           onClick={() => setPhrase(generatePassphrase(options, WORDLIST_IT))}
+          data-tip="Crea una nuova frase con parole italiane scelte a caso"
         >
           Genera
         </button>
-        <button className="btn" onClick={copy}>
+        <button
+          className="btn"
+          onClick={copy}
+          data-tip="Copia la frase negli appunti (verrà cancellata in automatico)"
+        >
           Copia
         </button>
         <button
           className="btn"
           onClick={() => onUse(phrase)}
           disabled={!canUse}
-          title={canUse ? undefined : 'Apri una voce in modifica per usarla'}
+          data-tip={
+            canUse
+              ? 'Inserisce questa frase nel modulo aperto (poi ricordati di salvare)'
+              : 'Prima apri una voce in modifica o creane una nuova: poi potrai inserire qui la frase'
+          }
         >
           Usa questa
         </button>
@@ -105,6 +115,7 @@ export default function PassphraseGenerator({
       <div className="field">
         <label htmlFor="pp-words">
           Parole: <strong>{options.words}</strong>
+          <Info text="Ogni parola aggiunge sicurezza. Con 6 o più parole la frase è molto robusta." />
         </label>
         <input
           id="pp-words"
@@ -116,7 +127,10 @@ export default function PassphraseGenerator({
         />
       </div>
       <div className="field">
-        <label htmlFor="pp-sep">Separatore</label>
+        <label htmlFor="pp-sep">
+          Separatore
+          <Info text="Il simbolo messo tra una parola e la successiva (o nessuno)." />
+        </label>
         <select
           id="pp-sep"
           value={options.separator}
@@ -129,7 +143,10 @@ export default function PassphraseGenerator({
           ))}
         </select>
       </div>
-      <label className="check compact">
+      <label
+        className="check compact"
+        data-tip="Scrive in maiuscolo la prima lettera di ogni parola: alcuni siti richiedono almeno una maiuscola"
+      >
         <input
           type="checkbox"
           checked={options.capitalize}
@@ -137,7 +154,10 @@ export default function PassphraseGenerator({
         />
         Iniziali maiuscole
       </label>
-      <label className="check compact">
+      <label
+        className="check compact"
+        data-tip="Aggiunge due cifre in fondo: alcuni siti richiedono almeno un numero"
+      >
         <input
           type="checkbox"
           checked={options.addNumber}

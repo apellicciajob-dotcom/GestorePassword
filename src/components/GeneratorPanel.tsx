@@ -8,6 +8,7 @@ import {
   type GeneratorOptions,
 } from '../../core/generator';
 import { api, run } from '../lib/api';
+import Info from './Info';
 import PassphraseGenerator from './PassphraseGenerator';
 import StrengthMeter from './StrengthMeter';
 
@@ -84,8 +85,8 @@ export default function GeneratorPanel({
   const activeCount = [options.lower, options.upper, options.digits, options.symbols].filter(
     Boolean,
   ).length;
-  const toggle = (key: 'lower' | 'upper' | 'digits' | 'symbols', label: string) => (
-    <label className="check compact">
+  const toggle = (key: 'lower' | 'upper' | 'digits' | 'symbols', label: string, tip: string) => (
+    <label className="check compact" data-tip={tip}>
       <input
         type="checkbox"
         checked={options[key]}
@@ -100,7 +101,12 @@ export default function GeneratorPanel({
     <aside className="generator" aria-label="Generatore di password">
       <div className="row between">
         <h2>Generatore</h2>
-        <button className="btn ghost small" onClick={onClose} aria-label="Chiudi il generatore">
+        <button
+          className="btn ghost small"
+          onClick={onClose}
+          aria-label="Chiudi il generatore"
+          data-tip="Nasconde il pannello del generatore"
+        >
           Chiudi
         </button>
       </div>
@@ -112,6 +118,11 @@ export default function GeneratorPanel({
             role="tab"
             aria-selected={mode === m}
             className={`chip ${mode === m ? 'on' : ''}`}
+            data-tip={
+              m === 'password'
+                ? 'Sequenza casuale di lettere, numeri e simboli: la più sicura, ma difficile da ricordare'
+                : 'Più parole italiane casuali: facile da ricordare e da digitare, ottima come master password'
+            }
             onClick={() => setMode(m)}
           >
             {m === 'password' ? 'Password casuale' : 'Passphrase'}
@@ -128,17 +139,29 @@ export default function GeneratorPanel({
           <StrengthMeter password={password} bits={generatorEntropyBits(options)} />
 
           <div className="row">
-            <button className="btn primary" onClick={() => setPassword(generatePassword(options))}>
+            <button
+              className="btn primary"
+              onClick={() => setPassword(generatePassword(options))}
+              data-tip="Crea una nuova password casuale con le opzioni scelte sotto"
+            >
               Genera
             </button>
-            <button className="btn" onClick={copy}>
+            <button
+              className="btn"
+              onClick={copy}
+              data-tip="Copia la password negli appunti (verrà cancellata in automatico)"
+            >
               Copia
             </button>
             <button
               className="btn"
               onClick={() => onUse(password)}
               disabled={!canUse}
-              title={canUse ? undefined : 'Apri una voce in modifica per usarla'}
+              data-tip={
+                canUse
+                  ? 'Inserisce questa password nel modulo aperto (poi ricordati di salvare)'
+                  : 'Prima apri una voce in modifica o creane una nuova: poi potrai inserire qui la password'
+              }
             >
               Usa questa
             </button>
@@ -147,11 +170,13 @@ export default function GeneratorPanel({
           <div className="field">
             <label htmlFor="g-len">
               Lunghezza: <strong>{options.length}</strong>
+              <Info text="Più è lunga, più è sicura. Per un account importante usa almeno 16 caratteri." />
             </label>
             <div className="input-group">
               <input
                 id="g-len"
                 type="range"
+                data-tip="Trascina per scegliere la lunghezza"
                 min={MIN_LENGTH}
                 max={MAX_LENGTH}
                 value={options.length}
@@ -171,11 +196,18 @@ export default function GeneratorPanel({
               />
             </div>
           </div>
-          {toggle('upper', 'Maiuscole (A-Z)')}
-          {toggle('lower', 'Minuscole (a-z)')}
-          {toggle('digits', 'Numeri (0-9)')}
-          {toggle('symbols', 'Simboli (!@#$…)')}
-          <label className="check compact">
+          {toggle('upper', 'Maiuscole (A-Z)', 'Include lettere maiuscole')}
+          {toggle('lower', 'Minuscole (a-z)', 'Include lettere minuscole')}
+          {toggle('digits', 'Numeri (0-9)', 'Include cifre da 0 a 9')}
+          {toggle(
+            'symbols',
+            'Simboli (!@#$…)',
+            'Include simboli: rendono la password più robusta, ma alcuni siti non li accettano',
+          )}
+          <label
+            className="check compact"
+            data-tip="Toglie i caratteri che si confondono a occhio (I, l, 1, |, O, 0, o): utile se devi ricopiare la password a mano"
+          >
             <input
               type="checkbox"
               checked={options.excludeAmbiguous}

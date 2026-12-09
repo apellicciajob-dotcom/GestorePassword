@@ -116,18 +116,39 @@ export interface CsvParseResult {
 export const TEMPLATE_EXAMPLE_PREFIX = 'ESEMPIO';
 export const CSV_TEMPLATE_HEADERS = ['Nome', 'URL', 'Username', 'Password', 'Note'] as const;
 
+const BOM = String.fromCharCode(0xfeff);
 const q = (v: string) => (/[",;\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 
-/** Contenuto del modello CSV: intestazioni corrette e una riga di esempio (ignorata all'importazione). */
+/** Righe di istruzioni in testa al modello (iniziano con #: l'importazione le ignora). */
+export const CSV_TEMPLATE_COMMENTS = [
+  '# MODELLO DI IMPORTAZIONE - VaultPersonale',
+  "# Compila una riga per ogni voce, sotto l'intestazione. Le righe che iniziano con # vengono ignorate.",
+  "# Nome = come vuoi chiamare la voce (se lo lasci vuoto si usa il sito dell'URL).",
+  '# URL = indirizzo del sito. Username = nome utente o email.',
+  '# Password = OBBLIGATORIA: le righe senza password non vengono importate.',
+  '# Note = testo libero facoltativo.',
+  '# La riga che inizia con ESEMPIO serve solo a mostrare il formato: puoi cancellarla.',
+  "# Dopo l'importazione elimina questo file: contiene le password in chiaro.",
+] as const;
+
+/** Riga di esempio mostrata nel modello e nell'anteprima dell'app. */
+export const CSV_TEMPLATE_EXAMPLE = [
+  `${TEMPLATE_EXAMPLE_PREFIX} - elimina questa riga`,
+  'https://www.esempio.it',
+  'mario.rossi',
+  'LaMiaPassword',
+  'Nota facoltativa',
+] as const;
+
+/** Contenuto del modello CSV: istruzioni (commenti), intestazioni e una riga di esempio (ignorata). */
 export function csvTemplate(): string {
-  const example = [
-    `${TEMPLATE_EXAMPLE_PREFIX} - elimina questa riga`,
-    'https://www.esempio.it',
-    'mario.rossi',
-    'LaMiaPassword',
-    'Nota facoltativa',
+  const lines = [
+    ...CSV_TEMPLATE_COMMENTS,
+    CSV_TEMPLATE_HEADERS.join(','),
+    CSV_TEMPLATE_EXAMPLE.map(q).join(','),
   ];
-  return `${CSV_TEMPLATE_HEADERS.join(',')}\r\n${example.map(q).join(',')}\r\n`;
+  // BOM iniziale: Excel riconosce l'UTF-8 e mostra bene le lettere accentate.
+  return `${BOM}${lines.join('\r\n')}\r\n`;
 }
 
 function hostOf(url: string): string {
@@ -139,7 +160,12 @@ function hostOf(url: string): string {
 }
 
 export function readPasswordCsv(text: string): CsvParseResult {
-  const rows = parseCsv(text);
+  const all = parseCsv(text);
+  // Righe di commento PRIMA dell'intestazione (istruzioni del modello): ignorate.
+  // Dopo l'intestazione nessuna riga è un commento, così un sito chiamato "#qualcosa" non si perde.
+  let skip = 0;
+  while (all[skip]?.cells[0]?.startsWith('#')) skip++;
+  const rows = all.slice(skip);
   if (rows.length === 0) return { records: [], rejected: [], formatError: 'Il file è vuoto.' };
   const header = rows[0]!.cells.map(fold);
   const col = (k: keyof typeof ALIASES) => header.findIndex((h) => ALIASES[k].includes(h));

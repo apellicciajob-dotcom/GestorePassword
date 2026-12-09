@@ -1,0 +1,32 @@
+import Icon from './Icon';
+
+/** Intestazione comune delle finestre: titolo e un "Torna al Vault" sempre visibile (Esc fa lo stesso). */
+export default function DialogHead({
+  id,
+  title,
+  subtitle,
+  onClose,
+  disabled = false,
+}: {
+  id: string;
+  title: string;
+  subtitle?: string;
+  onClose: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <header className="dialog-head">
+      <button
+        type="button"
+        className="btn ghost small back"
+        onClick={onClose}
+        disabled={disabled}
+        data-tip="Chiude questa finestra e torna all’elenco delle voci (scorciatoia: Esc)"
+      >
+        <Icon name="back" size={15} /> Torna al Vault
+      </button>
+      <h2 id={id}>{title}</h2>
+      {subtitle && <p className="muted small-text">{subtitle}</p>}
+    </header>
+  );
+}

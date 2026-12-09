@@ -5,7 +5,11 @@ export default function SecondFactorBadge({ status }: { status: VaultStatus['sec
   return (
     <span
       className={`badge ${status.active ? 'ok' : 'warn'}`}
-      title={status.active ? undefined : 'Il vault è protetto solo dalla master password.'}
+      data-tip={
+        status.active
+          ? 'Oltre alla master password, il vault chiede la verifica del dispositivo (Windows Hello: volto, impronta o PIN).'
+          : 'Il vault è protetto solo dalla master password.'
+      }
     >
       <span aria-hidden="true">{status.active ? '●' : '▲'}</span> {status.message}
     </span>

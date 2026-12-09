@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import type { AuditReport } from '../../core/audit';
 import { OLD_YEARS, WEAK_BITS } from '../../core/audit';
 import { api, run } from '../lib/api';
+import DialogHead from './DialogHead';
+import Info from './Info';
 
 /** Pannello di audit: solo segnalazioni, nessuna azione automatica. Ogni voce si apre per correggerla a mano. */
 export default function AuditDialog({
@@ -30,7 +32,11 @@ export default function AuditDialog({
   }, [onClose]);
 
   const link = (id: string, name: string) => (
-    <button className="link" onClick={() => onOpen(id)}>
+    <button
+      className="link"
+      onClick={() => onOpen(id)}
+      data-tip="Apre la voce, così puoi correggerla"
+    >
       {name}
     </button>
   );
@@ -48,7 +54,7 @@ export default function AuditDialog({
         aria-modal="true"
         aria-labelledby="audit-title"
       >
-        <h2 id="audit-title">Audit delle password</h2>
+        <DialogHead id="audit-title" title="Audit delle password" onClose={onClose} />
         {error && <p className="error">{error}</p>}
         {!report && !error && <p className="muted">Controllo in corso…</p>}
         {report && (
@@ -60,7 +66,10 @@ export default function AuditDialog({
             {clean && <p>✓ Nessun problema trovato.</p>}
             {report.duplicates.length > 0 && (
               <section>
-                <h3>Password riutilizzate ({report.duplicates.length})</h3>
+                <h3>
+                  Password riutilizzate ({report.duplicates.length})
+                  <Info text="La stessa password usata su più siti: se ne scoprono una, possono entrare in tutti. Meglio una password diversa per ogni sito." />
+                </h3>
                 <p className="muted small-text">
                   Se una viene scoperta, tutti questi account sono a rischio.
                 </p>
@@ -80,7 +89,10 @@ export default function AuditDialog({
             )}
             {report.weak.length > 0 && (
               <section>
-                <h3>Password deboli ({report.weak.length})</h3>
+                <h3>
+                  Password deboli ({report.weak.length})
+                  <Info text="Password corte o prevedibili, facili da indovinare. Sostituiscile con una generata dal Generatore." />
+                </h3>
                 <p className="muted small-text">
                   Entropia stimata sotto {WEAK_BITS} bit, oppure password molto comune.
                 </p>
@@ -96,7 +108,10 @@ export default function AuditDialog({
             )}
             {report.old.length > 0 && (
               <section>
-                <h3>Password vecchie ({report.old.length})</h3>
+                <h3>
+                  Password vecchie ({report.old.length})
+                  <Info text="Password che non cambi da molto tempo: conviene rinnovarle, soprattutto per banca ed email." />
+                </h3>
                 <p className="muted small-text">
                   Non cambiate da oltre {OLD_YEARS} anni (per le voci senza data si usa quella di
                   creazione).

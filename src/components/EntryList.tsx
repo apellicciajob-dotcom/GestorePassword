@@ -27,6 +27,7 @@ export default function EntryList({
           <button
             className={`entry ${e.id === selectedId ? 'selected' : ''}`}
             onClick={() => onSelect(e.id)}
+            data-tip="Clic per vedere i dettagli, copiare username e password o modificare la voce"
           >
             <EntryIcon entry={e} />
             <span className="entry-text">

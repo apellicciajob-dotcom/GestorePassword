@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { AUTO_LOCK_OPTIONS, EXPIRY_WARN_MAX, EXPIRY_WARN_MIN } from '../../core/settings';
 import { api, run } from '../lib/api';
+import DialogHead from './DialogHead';
+import Info from './Info';
 import ShortcutField from './ShortcutField';
 
 const LABELS: Record<number, string> = {
@@ -85,9 +87,17 @@ export default function SettingsDialog({
         aria-labelledby="settings-title"
         onSubmit={save}
       >
-        <h2 id="settings-title">Impostazioni</h2>
+        <DialogHead
+          id="settings-title"
+          title="Impostazioni"
+          subtitle="Sicurezza e promemoria. Le modifiche valgono dopo aver premuto Salva."
+          onClose={onClose}
+        />
         <div className="field">
-          <label htmlFor="autolock">Blocco automatico dopo inattività</label>
+          <label htmlFor="autolock">
+            Blocco automatico dopo inattività
+            <Info text="Se non tocchi mouse o tastiera per questo tempo, il vault si blocca da solo e per rientrare serve di nuovo la master password." />
+          </label>
           <select
             id="autolock"
             value={seconds ?? ''}
@@ -102,7 +112,10 @@ export default function SettingsDialog({
             ))}
           </select>
         </div>
-        <label className="check compact">
+        <label
+          className="check compact"
+          data-tip="Quando riduci la finestra a icona il vault si blocca subito, senza aspettare il tempo di inattività"
+        >
           <input
             type="checkbox"
             checked={onMinimize}
@@ -111,7 +124,10 @@ export default function SettingsDialog({
           Blocca immediatamente alla minimizzazione
         </label>
         <div className="field">
-          <label htmlFor="warn-days">Avvisa delle scadenze con anticipo di (giorni)</label>
+          <label htmlFor="warn-days">
+            Avvisa delle scadenze con anticipo di (giorni)
+            <Info text="Per le voci con una data di scadenza (carte, chiavi, firme digitali) compare un promemoria in cima all’elenco con questo anticipo." />
+          </label>
           <input
             id="warn-days"
             type="number"
@@ -131,12 +147,18 @@ export default function SettingsDialog({
         </p>
         {error && <p className="error">{error}</p>}
         <div className="row end">
-          <button type="button" className="btn ghost" onClick={onClose}>
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={onClose}
+            data-tip="Chiude le impostazioni senza salvare"
+          >
             Annulla
           </button>
           <button
             className="btn primary"
             disabled={busy || seconds === null || warnDays === null || shortcut === null}
+            data-tip="Applica e salva le impostazioni"
           >
             Salva
           </button>

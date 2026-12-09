@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { EntrySummary } from '../../core/api';
 import { matchSite } from '../../core/sites';
 import { api, run } from '../lib/api';
+import DialogHead from './DialogHead';
 
 /**
  * Voci senza URL: propone l'URL dall'elenco locale (solo corrispondenze sicure, da controllare e
@@ -55,7 +56,11 @@ export default function MissingUrlDialog({
         aria-modal="true"
         aria-labelledby="murl-title"
       >
-        <h2 id="murl-title">Voci senza URL ({entries.length})</h2>
+        <DialogHead
+          id="murl-title"
+          title={`Voci senza URL (${entries.length})`}
+          onClose={onClose}
+        />
         <p className="muted small-text">
           {proposals.length > 0
             ? `Per ${proposals.length} voci l'elenco locale propone un sito: controlla e spunta quelle giuste. `
@@ -86,12 +91,17 @@ export default function MissingUrlDialog({
                 <strong>{e.name}</strong>
                 <small>{match ? match.url : 'nessuna proposta'}</small>
               </span>
-              <button className="btn small ghost" onClick={() => onOpen(e.id)}>
+              <button
+                className="btn small ghost"
+                onClick={() => onOpen(e.id)}
+                data-tip="Apre la voce per scrivere l’indirizzo a mano"
+              >
                 Apri
               </button>
               {!match && (
                 <button
                   className="btn small ghost"
+                  data-tip="Apre il browser con una ricerca del nome, per trovare l’indirizzo"
                   onClick={async () => {
                     const r = await run(api.searchWeb(e.name));
                     if (r.error !== undefined) onError(r.error);
@@ -111,6 +121,7 @@ export default function MissingUrlDialog({
             className="btn primary"
             onClick={apply}
             disabled={busy || checked.size === 0 || proposals.length === 0}
+            data-tip="Scrive nelle voci spuntate l’indirizzo proposto"
           >
             Applica {checked.size} {checked.size === 1 ? 'proposta' : 'proposte'}
           </button>

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import type { VaultStatus } from '../../core/api';
 import PasswordField from '../components/PasswordField';
+import Brand from '../components/Brand';
 import SecondFactorBadge from '../components/SecondFactorBadge';
 import StrengthMeter from '../components/StrengthMeter';
 import { api, run } from '../lib/api';
@@ -75,7 +76,11 @@ export default function SetupScreen({
             {recovery}
           </code>
           <div className="row">
-            <button className="btn" onClick={copyKey}>
+            <button
+              className="btn"
+              onClick={copyKey}
+              data-tip="Copia la chiave negli appunti (si cancellano dopo 30 secondi): incollala subito dove la conservi"
+            >
               {copied ? 'Copiata ✓' : 'Copia'}
             </button>
           </div>
@@ -85,10 +90,24 @@ export default function SetupScreen({
           </label>
           {error && <p className="error">{error}</p>}
           <div className="row end">
-            <button className="btn ghost" onClick={back} disabled={busy}>
+            <button
+              className="btn ghost"
+              onClick={back}
+              disabled={busy}
+              data-tip="Torna alla scelta della master password"
+            >
               Indietro
             </button>
-            <button className="btn primary" onClick={confirm} disabled={!saved || busy}>
+            <button
+              className="btn primary"
+              onClick={confirm}
+              disabled={!saved || busy}
+              data-tip={
+                saved
+                  ? 'Completa la creazione del vault'
+                  : 'Spunta prima la casella: hai salvato la recovery key?'
+              }
+            >
               {busy ? 'Salvataggio…' : 'Continua'}
             </button>
           </div>
@@ -100,6 +119,7 @@ export default function SetupScreen({
   return (
     <main className="center">
       <form className="card" onSubmit={create}>
+        <Brand large />
         <h1>Benvenuto in VaultPersonale</h1>
         <SecondFactorBadge status={status.secondFactor} />
         <p>
@@ -110,6 +130,7 @@ export default function SetupScreen({
         <PasswordField
           id="pw"
           label="Master password"
+          tip="Una frase lunga è meglio di una parola complicata: almeno 12 caratteri. Non può essere recuperata se la dimentichi."
           value={pw}
           onChange={(e) => setPw(e.target.value)}
           autoFocus
@@ -118,12 +139,21 @@ export default function SetupScreen({
         <PasswordField
           id="pw2"
           label="Ripeti la master password"
+          tip="Riscrivila per essere sicuro di non aver sbagliato a digitare."
           value={pw2}
           onChange={(e) => setPw2(e.target.value)}
         />
         {pw2 && pw !== pw2 && <p className="error">Le due password non coincidono.</p>}
         {error && <p className="error">{error}</p>}
-        <button className="btn primary block" disabled={!valid || busy}>
+        <button
+          className="btn primary block"
+          disabled={!valid || busy}
+          data-tip={
+            valid
+              ? 'Crea il vault cifrato con questa master password'
+              : 'Servono almeno 12 caratteri e le due password devono coincidere'
+          }
+        >
           {busy ? 'Creazione in corso…' : 'Crea il vault'}
         </button>
       </form>

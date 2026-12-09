@@ -23,6 +23,9 @@ import ImportDialog from '../components/ImportDialog';
 import RestoreDialog from '../components/RestoreDialog';
 import MissingUrlDialog from '../components/MissingUrlDialog';
 import TrashList from '../components/TrashList';
+import Brand from '../components/Brand';
+import Icon from '../components/Icon';
+import { TYPE_HINTS } from '../../core/vault/hints';
 import SecondFactorBadge from '../components/SecondFactorBadge';
 import SettingsDialog from '../components/SettingsDialog';
 import Toast from '../components/Toast';
@@ -207,6 +210,20 @@ export default function VaultScreen({
     setMode({ kind: 'edit', entry: r.data });
   }
 
+  /** Torna alla lista principale da qualunque punto: chiude il Cestino, i filtri e il pannello di destra. */
+  function goHome() {
+    if (
+      (mode.kind === 'new' || mode.kind === 'edit') &&
+      !window.confirm('Tornare alla lista? Le modifiche non salvate andranno perse.')
+    )
+      return;
+    setShowTrash(false);
+    setQuery('');
+    setTypeFilter('all');
+    setFormError('');
+    setMode({ kind: 'empty' });
+  }
+
   async function lock() {
     const r = await run(api.lock());
     if (r.data) onLocked(r.data, false);
@@ -215,23 +232,53 @@ export default function VaultScreen({
   return (
     <div className="app-shell">
       <header className="topbar">
-        <strong className="brand">VaultPersonale</strong>
+        <Brand />
+        <button
+          className="btn top home"
+          onClick={goHome}
+          aria-current={!showTrash ? 'page' : undefined}
+          data-tip="Torna alla lista principale delle voci, da qualsiasi schermata"
+        >
+          <Icon name="home" /> Home
+        </button>
         <SecondFactorBadge status={status.secondFactor} />
         <span className="spacer" />
-        <button className="btn" onClick={() => setGenOpen((o) => !o)} aria-pressed={genOpen}>
-          Generatore
+        <button
+          className="btn top"
+          onClick={() => setGenOpen((o) => !o)}
+          aria-pressed={genOpen}
+          data-tip="Apre o chiude il pannello per creare password casuali o frasi di accesso sicure"
+        >
+          <Icon name="key" /> Generatore
         </button>
-        <button className="btn" onClick={() => setDataOpen(true)}>
-          Dati
+        <button
+          className="btn top"
+          onClick={() => setDataOpen(true)}
+          data-tip="Backup, ripristino, controllo delle password e importazione da CSV"
+        >
+          <Icon name="data" /> Dati
         </button>
-        <button className="btn" onClick={() => setShowTrash((v) => !v)} aria-pressed={showTrash}>
-          Cestino{trash.length > 0 ? ` (${trash.length})` : ''}
+        <button
+          className="btn top"
+          onClick={() => setShowTrash((v) => !v)}
+          aria-pressed={showTrash}
+          data-tip="Le voci eliminate restano nel Cestino per 30 giorni: da qui puoi ripristinarle"
+        >
+          <Icon name="trash" /> Cestino{trash.length > 0 ? ` (${trash.length})` : ''}
         </button>
-        <button className="btn" onClick={() => setSettingsOpen(true)}>
-          Impostazioni
+        <button
+          className="btn top"
+          onClick={() => setSettingsOpen(true)}
+          data-tip="Blocco automatico, scorciatoia di blocco e avvisi di scadenza"
+        >
+          <Icon name="settings" /> Impostazioni
         </button>
-        <button className="btn" onClick={lock}>
-          Blocca ora
+        <button
+          className="btn top lock"
+          onClick={lock}
+          data-tip="Chiude subito il vault: per rientrare serve la master password"
+        >
+          <Icon name="lock" /> Blocca ora
         </button>
       </header>
       {shortcutProblem && (
@@ -312,6 +359,7 @@ export default function VaultScreen({
                   type="search"
                   placeholder="Cerca per nome, username, URL…"
                   aria-label="Cerca"
+                  data-tip="Scrivi per filtrare subito l’elenco. Le password non vengono mai cercate."
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   autoFocus
@@ -322,8 +370,9 @@ export default function VaultScreen({
                     setFormError('');
                     setMode({ kind: 'pick' });
                   }}
+                  data-tip="Crea una nuova voce: scegli prima di che tipo (sito, PIN, nota sicura…)"
                 >
-                  + Nuova
+                  <Icon name="plus" size={16} /> Nuova
                 </button>
               </div>
               <div className="type-filter" role="group" aria-label="Filtra per tipo">
@@ -333,6 +382,11 @@ export default function VaultScreen({
                     className={`chip ${typeFilter === t ? 'on' : ''}`}
                     onClick={() => setTypeFilter(t)}
                     aria-pressed={typeFilter === t}
+                    data-tip={
+                      t === 'all'
+                        ? 'Mostra voci di ogni tipo'
+                        : `Solo: ${typeDef(t).label}. ${TYPE_HINTS[t]}`
+                    }
                   >
                     {t === 'all' ? 'Tutti' : typeDef(t).label}
                   </button>
@@ -349,7 +403,25 @@ export default function VaultScreen({
         </aside>
         <section className="detail-pane">
           {mode.kind === 'empty' && (
-            <p className="muted pad">Seleziona una voce a sinistra o creane una nuova.</p>
+            <div className="empty-state">
+              <Brand large />
+              <h2>Il tuo vault è al sicuro</h2>
+              <p className="muted">
+                {entries.length === 0
+                  ? 'Non hai ancora salvato nulla: crea la tua prima voce.'
+                  : `${entries.length} ${entries.length === 1 ? 'voce salvata' : 'voci salvate'}. Seleziona una voce a sinistra oppure creane una nuova.`}
+              </p>
+              <button
+                className="btn primary"
+                onClick={() => {
+                  setFormError('');
+                  setMode({ kind: 'pick' });
+                }}
+                data-tip="Crea una nuova voce: scegli prima di che tipo (sito, PIN, nota sicura…)"
+              >
+                <Icon name="plus" size={16} /> Nuova voce
+              </button>
+            </div>
           )}
           {mode.kind === 'view' && (
             <EntryDetail
@@ -365,6 +437,9 @@ export default function VaultScreen({
           {mode.kind === 'pick' && (
             <div className="detail">
               <h2>Che cosa vuoi salvare?</h2>
+              <p className="muted small-text">
+                Scegli il tipo di voce: cambia i campi che ti vengono chiesti.
+              </p>
               <div className="type-grid">
                 {TYPES.map((t) => (
                   <button
@@ -374,6 +449,7 @@ export default function VaultScreen({
                       setFormError('');
                       setMode({ kind: 'new', type: t.type });
                     }}
+                    data-tip={TYPE_HINTS[t.type]}
                   >
                     <strong>{t.label}</strong>
                     <small>{t.description}</small>
@@ -381,7 +457,11 @@ export default function VaultScreen({
                 ))}
               </div>
               <div className="row end">
-                <button className="btn ghost" onClick={() => setMode({ kind: 'empty' })}>
+                <button
+                  className="btn ghost"
+                  onClick={() => setMode({ kind: 'empty' })}
+                  data-tip="Torna indietro senza creare nulla"
+                >
                   Annulla
                 </button>
               </div>

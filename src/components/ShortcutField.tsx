@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { DEFAULT_LOCK_SHORTCUT } from '../../core/settings';
 import { acceleratorFromEvent } from '../lib/shortcut';
+import Info from './Info';
 
 /** Campo per scegliere la scorciatoia: si preme la combinazione sulla tastiera. */
 export default function ShortcutField({
@@ -14,7 +15,10 @@ export default function ShortcutField({
   const [hint, setHint] = useState('');
   return (
     <div className="field">
-      <label htmlFor="shortcut">Scorciatoia per bloccare subito (valida in tutto Windows)</label>
+      <label htmlFor="shortcut">
+        Scorciatoia per bloccare subito (valida in tutto Windows)
+        <Info text="Clicca il campo e premi la combinazione di tasti che vuoi (es. Ctrl+Alt+L). Con Canc o Backspace la disattivi. Funziona anche se la finestra non è in primo piano." />
+      </label>
       <div className="input-group">
         <input
           id="shortcut"
@@ -44,11 +48,17 @@ export default function ShortcutField({
         <button
           type="button"
           className="btn ghost small"
+          data-tip="Ripristina la scorciatoia consigliata"
           onClick={() => onChange(DEFAULT_LOCK_SHORTCUT)}
         >
           Predefinita
         </button>
-        <button type="button" className="btn ghost small" onClick={() => onChange('')}>
+        <button
+          type="button"
+          className="btn ghost small"
+          data-tip="Nessuna scorciatoia: il blocco resta possibile con il pulsante “Blocca ora”"
+          onClick={() => onChange('')}
+        >
           Disattiva
         </button>
       </div>

@@ -1,6 +1,16 @@
 import { useEffect, useState } from 'react';
 import type { ImportPreview } from '../../core/api';
+import { CSV_TEMPLATE_EXAMPLE, CSV_TEMPLATE_HEADERS } from '../../core/csv';
 import { api, run } from '../lib/api';
+import DialogHead from './DialogHead';
+
+const COLUMN_HELP: Record<string, string> = {
+  Nome: 'Come vuoi chiamare la voce nell’elenco. Se vuoto si usa il sito dell’URL.',
+  URL: 'Indirizzo del sito (facoltativo).',
+  Username: 'Nome utente o email (facoltativo).',
+  Password: 'Obbligatoria: senza password la riga non viene importata.',
+  Note: 'Testo libero (facoltativo).',
+};
 
 /** Importazione da CSV (Chrome, Edge, Firefox) con anteprima prima di scrivere nel vault. */
 export default function ImportDialog({
@@ -65,7 +75,7 @@ export default function ImportDialog({
         aria-modal="true"
         aria-labelledby="import-title"
       >
-        <h2 id="import-title">Importa da CSV</h2>
+        <DialogHead id="import-title" title="Importa da CSV" onClose={close} disabled={busy} />
         {!preview ? (
           <>
             <p>
@@ -78,16 +88,65 @@ export default function ImportDialog({
               Cestino) e, se possibile, svuota il cestino di Windows. Su un SSD l&apos;eliminazione
               non è sicura al 100%.
             </p>
+            <section className="template-box" aria-label="Com’è fatto il modello">
+              <h3>Com’è fatto il modello</h3>
+              <p className="muted small-text">
+                Una riga per ogni voce, sotto l’intestazione. Apri il file con Excel o il Blocco
+                note.
+              </p>
+              <div className="table-wrap">
+                <table className="csv-preview">
+                  <thead>
+                    <tr>
+                      {CSV_TEMPLATE_HEADERS.map((h) => (
+                        <th key={h} scope="col" data-tip={COLUMN_HELP[h]}>
+                          {h}
+                          {h === 'Password' && <span aria-hidden="true"> *</span>}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      {CSV_TEMPLATE_EXAMPLE.map((c, i) => (
+                        <td key={i}>{c}</td>
+                      ))}
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <ul className="small-text muted template-notes">
+                <li>
+                  <strong>Password</strong> è obbligatoria: le righe senza password vengono saltate.
+                </li>
+                <li>
+                  Se lasci vuoto <strong>Nome</strong>, si usa il sito ricavato dall’URL.
+                </li>
+                <li>
+                  La riga <strong>ESEMPIO</strong> e le righe che iniziano con <code>#</code>{' '}
+                  (istruzioni) vengono ignorate.
+                </li>
+              </ul>
+            </section>
             {error && <p className="error">{error}</p>}
             {info && <p className="muted">{info}</p>}
             <div className="row end">
-              <button className="btn ghost" onClick={template}>
+              <button
+                className="btn"
+                onClick={template}
+                data-tip="Salva sul PC un file CSV già pronto, con istruzioni e una riga di esempio, da compilare e poi importare"
+              >
                 Scarica modello CSV
               </button>
               <button className="btn ghost" onClick={close}>
                 Chiudi
               </button>
-              <button className="btn primary" onClick={pick} disabled={busy}>
+              <button
+                className="btn primary"
+                onClick={pick}
+                disabled={busy}
+                data-tip="Sceglie il file CSV da importare. Vedrai un riepilogo prima che venga salvato qualcosa."
+              >
                 Scegli file…
               </button>
             </div>
@@ -115,7 +174,7 @@ export default function ImportDialog({
             )}
             <fieldset className="radio-row">
               <legend className="label-like">Importa come</legend>
-              <label>
+              <label data-tip="Ogni riga diventa un normale accesso a un sito: username e password">
                 <input
                   type="radio"
                   name="imp-type"
@@ -124,7 +183,7 @@ export default function ImportDialog({
                 />
                 Accesso a un sito
               </label>
-              <label>
+              <label data-tip="Ogni riga diventa una voce “Credenziali multiple”: poi potrai aggiungere PIN, codice utente e codice seriale">
                 <input
                   type="radio"
                   name="imp-type"

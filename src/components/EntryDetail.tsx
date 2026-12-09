@@ -3,6 +3,8 @@ import type { EntryView } from '../../core/api';
 import { typeDef } from '../../core/vault/types';
 import EntryIcon from './EntryIcon';
 import { api, run } from '../lib/api';
+import { FIELD_HINTS, TYPE_HINTS } from '../../core/vault/hints';
+import Info from './Info';
 
 function safeHref(url: string): string | null {
   try {
@@ -16,6 +18,7 @@ function safeHref(url: string): string | null {
 /** Una riga del dettaglio. I valori sensibili arrivano mascherati; "Mostra" li chiede al main. */
 function FieldRow({
   entry,
+  tip,
   fieldKey,
   label,
   display,
@@ -26,6 +29,7 @@ function FieldRow({
   onError,
 }: {
   entry: EntryView;
+  tip?: string;
   fieldKey: string;
   label: string;
   display: string;
@@ -46,7 +50,10 @@ function FieldRow({
   const href = isUrl ? safeHref(display) : null;
   return (
     <div className={`kv ${multiline ? 'block' : ''}`}>
-      <span className="k">{label}</span>
+      <span className="k">
+        {label}
+        {tip && <Info text={tip} />}
+      </span>
       {href ? (
         <a className="v selectable" href={href} target="_blank" rel="noopener noreferrer">
           {display}
@@ -58,12 +65,24 @@ function FieldRow({
       )}
       <span className="btn-pair">
         {secret && (
-          <button className="btn ghost small" onClick={toggle}>
+          <button
+            className="btn ghost small"
+            onClick={toggle}
+            data-tip={
+              revealed !== null
+                ? 'Nasconde di nuovo il valore'
+                : 'Mostra il valore a schermo (resta visibile finché non lo nascondi)'
+            }
+          >
             {revealed !== null ? 'Nascondi' : 'Mostra'}
           </button>
         )}
         {(secret || fieldKey === 'username' || fieldKey === 'codice_utente') && (
-          <button className="btn small" onClick={() => onCopy(fieldKey, label)}>
+          <button
+            className="btn small"
+            onClick={() => onCopy(fieldKey, label)}
+            data-tip="Copia negli appunti senza mostrarlo; verrà cancellato in automatico dopo pochi secondi"
+          >
             Copia
           </button>
         )}
@@ -96,7 +115,10 @@ export default function EntryDetail({
         <EntryIcon entry={entry} big />
         <div>
           <h2>{entry.name}</h2>
-          <span className="muted">{def.label}</span>
+          <span className="muted">
+            {def.label}
+            <Info text={TYPE_HINTS[entry.type]} />
+          </span>
         </div>
       </header>
 
@@ -106,6 +128,7 @@ export default function EntryDetail({
           <FieldRow
             key={f.key}
             entry={entry}
+            tip={FIELD_HINTS[entry.type][f.key]}
             fieldKey={f.key}
             label={fd.label}
             display={f.display}
@@ -138,15 +161,19 @@ export default function EntryDetail({
               <button
                 className="btn ghost"
                 onClick={onConvert}
-                title="Aggiungi PIN, codice utente e codice seriale"
+                data-tip="Trasforma questa voce in “Credenziali multiple” per aggiungere PIN, codice utente e codice seriale. I dati attuali restano."
               >
                 Converti in Credenziali multiple
               </button>
             )}
-            <button className="btn ghost danger-text" onClick={() => setConfirmDelete(true)}>
+            <button
+              className="btn ghost danger-text"
+              onClick={() => setConfirmDelete(true)}
+              data-tip="Sposta la voce nel Cestino: potrai recuperarla per 30 giorni"
+            >
               Elimina
             </button>
-            <button className="btn" onClick={onEdit}>
+            <button className="btn" onClick={onEdit} data-tip="Cambia i dati di questa voce">
               Modifica
             </button>
           </>

@@ -94,13 +94,19 @@ describe('lettura CSV', () => {
       { line: 3, reason: 'né nome né URL' },
     ]);
   });
+  it("un sito chiamato con # dopo l'intestazione non viene scartato come commento", () => {
+    const r = readPasswordCsv('Nome,URL,Username,Password,Note\n#hash,,u,pw,');
+    expect(r.records.map((x) => x.name)).toEqual(['#hash']);
+  });
   it('senza colonna password: errore di formato', () => {
     expect(readPasswordCsv('a,b\n1,2').formatError).toMatch(/Password/);
     expect(readPasswordCsv('').formatError).toMatch(/vuoto/);
   });
   it('il modello ha le intestazioni giuste e la riga di esempio non si importa', () => {
     const t = csvTemplate();
-    expect(t.split('\r\n')[0]).toBe(CSV_TEMPLATE_HEADERS.join(','));
+    const lines = t.split('\r\n');
+    expect(lines).toContain(CSV_TEMPLATE_HEADERS.join(','));
+    expect(lines.filter((l) => l.replace('﻿', '').startsWith('#')).length).toBeGreaterThan(3);
     const r = readPasswordCsv(t);
     expect(r.records).toEqual([]);
     expect(r.rejected[0]!.reason).toMatch(/esempio/);
