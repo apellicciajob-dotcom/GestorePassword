@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { EntryFull, EntryInput, EntrySummary, VaultStatus } from '../../core/api';
+import type {
+  EntryFull,
+  EntryInput,
+  EntrySummary,
+  EntryType,
+  EntryView,
+  VaultStatus,
+} from '../../core/api';
+import { TYPES, typeDef } from '../../core/vault/types';
 import { searchEntries } from '../../core/vault/model';
 import EntryDetail from '../components/EntryDetail';
 import EntryForm from '../components/EntryForm';
@@ -13,8 +21,9 @@ import { useActivityReporter } from '../lib/useActivity';
 
 type Mode =
   | { kind: 'empty' }
-  | { kind: 'view'; entry: EntryFull }
-  | { kind: 'new' }
+  | { kind: 'view'; entry: EntryView }
+  | { kind: 'pick' }
+  | { kind: 'new'; type: EntryType }
   | { kind: 'edit'; entry: EntryFull };
 
 /** Schermata principale: elenco con ricerca live a sinistra, dettaglio/modifica a destra. */
@@ -29,6 +38,7 @@ export default function VaultScreen({
   useActivityReporter();
   const [entries, setEntries] = useState<EntrySummary[]>([]);
   const [query, setQuery] = useState('');
+  const [typeFilter, setTypeFilter] = useState<EntryType | 'all'>('all');
   const [mode, setMode] = useState<Mode>({ kind: 'empty' });
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState('');
@@ -66,7 +76,14 @@ export default function VaultScreen({
   );
 
   // Filtro live mentre si digita (nome sito o username).
-  const visible = useMemo(() => searchEntries(entries, query), [entries, query]);
+  const visible = useMemo(
+    () =>
+      searchEntries(
+        typeFilter === 'all' ? entries : entries.filter((e) => e.type === typeFilter),
+        query,
+      ),
+    [entries, query, typeFilter],
+  );
   const selectedId = mode.kind === 'view' || mode.kind === 'edit' ? mode.entry.id : null;
 
   async function select(id: string) {
@@ -98,13 +115,21 @@ export default function VaultScreen({
     setToast('Voce eliminata.');
   }
 
-  async function copy(field: 'username' | 'password') {
+  async function copy(key: string, label: string) {
     if (mode.kind !== 'view') return;
-    const r = await run(api.copyField(mode.entry.id, field));
+    const r = await run(api.copyField(mode.entry.id, key));
     if (r.error !== undefined) return setToast(r.error);
     setToast(
-      `${field === 'password' ? 'Password' : 'Username'} copiato. Verrà cancellato dagli appunti tra ${r.data.clearsInSeconds} secondi.`,
+      `${label} copiato. Verrà cancellato dagli appunti tra ${r.data.clearsInSeconds} secondi.`,
     );
+  }
+
+  async function startEdit() {
+    if (mode.kind !== 'view') return;
+    const r = await run(api.getEntryForEdit(mode.entry.id));
+    if (r.error !== undefined) return setToast(r.error);
+    setFormError('');
+    setMode({ kind: 'edit', entry: r.data });
   }
 
   async function lock() {
@@ -133,7 +158,7 @@ export default function VaultScreen({
           <div className="list-tools">
             <input
               type="search"
-              placeholder="Cerca per sito o username…"
+              placeholder="Cerca per nome, username, URL…"
               aria-label="Cerca"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -143,11 +168,23 @@ export default function VaultScreen({
               className="btn primary"
               onClick={() => {
                 setFormError('');
-                setMode({ kind: 'new' });
+                setMode({ kind: 'pick' });
               }}
             >
               + Nuova
             </button>
+          </div>
+          <div className="type-filter" role="group" aria-label="Filtra per tipo">
+            {(['all', ...TYPES.map((t) => t.type)] as const).map((t) => (
+              <button
+                key={t}
+                className={`chip ${typeFilter === t ? 'on' : ''}`}
+                onClick={() => setTypeFilter(t)}
+                aria-pressed={typeFilter === t}
+              >
+                {t === 'all' ? 'Tutti' : typeDef(t).label}
+              </button>
+            ))}
           </div>
           <EntryList
             entries={visible}
@@ -165,32 +202,57 @@ export default function VaultScreen({
               key={mode.entry.id}
               entry={mode.entry}
               onCopy={copy}
-              onEdit={() => {
-                setFormError('');
-                setMode({ kind: 'edit', entry: mode.entry });
-              }}
+              onEdit={startEdit}
               onDelete={remove}
+              onError={setToast}
             />
+          )}
+          {mode.kind === 'pick' && (
+            <div className="detail">
+              <h2>Che cosa vuoi salvare?</h2>
+              <div className="type-grid">
+                {TYPES.map((t) => (
+                  <button
+                    key={t.type}
+                    className="type-card"
+                    onClick={() => {
+                      setFormError('');
+                      setMode({ kind: 'new', type: t.type });
+                    }}
+                  >
+                    <strong>{t.label}</strong>
+                    <small>{t.description}</small>
+                  </button>
+                ))}
+              </div>
+              <div className="row end">
+                <button className="btn ghost" onClick={() => setMode({ kind: 'empty' })}>
+                  Annulla
+                </button>
+              </div>
+            </div>
           )}
           {(mode.kind === 'new' || mode.kind === 'edit') && (
             <EntryForm
-              key={mode.kind === 'edit' ? mode.entry.id : 'new'}
+              type={mode.kind === 'edit' ? mode.entry.type : mode.type}
+              key={mode.kind === 'edit' ? mode.entry.id : `new-${mode.type}`}
               initial={mode.kind === 'edit' ? mode.entry : undefined}
               busy={busy}
               error={formError}
               onSubmit={save}
               suggested={suggested}
               onCancel={() =>
-                setMode(
-                  mode.kind === 'edit' ? { kind: 'view', entry: mode.entry } : { kind: 'empty' },
-                )
+                mode.kind === 'edit' ? void select(mode.entry.id) : setMode({ kind: 'empty' })
               }
             />
           )}
         </section>
         {genOpen && (
           <GeneratorPanel
-            canUse={mode.kind === 'new' || mode.kind === 'edit'}
+            canUse={
+              (mode.kind === 'new' && !!typeDef(mode.type).fields.some((f) => f.generatable)) ||
+              (mode.kind === 'edit' && typeDef(mode.entry.type).fields.some((f) => f.generatable))
+            }
             onUse={(value) => {
               setSuggested((s) => ({ value, id: s.id + 1 }));
               setToast('Password inserita nel modulo (non ancora salvata).');

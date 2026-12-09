@@ -12,6 +12,11 @@ export interface VaultStorage {
   read(): Promise<Uint8Array | null>;
   /** Scrive in modo atomico (nessun file a metà in caso di crash). */
   write(data: Uint8Array): Promise<void>;
+  /**
+   * Conserva una copia del vault attuale con un'etichetta (es. prima di una migrazione di formato).
+   * Non sovrascrive una copia già esistente con la stessa etichetta. Facoltativa.
+   */
+  snapshot?(label: string): Promise<void>;
 }
 
 export type SecondFactorStatus =

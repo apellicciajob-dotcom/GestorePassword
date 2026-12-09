@@ -74,10 +74,9 @@ async function ready(ctx = make()) {
   return ctx;
 }
 const entry = {
+  type: 'login' as const,
   name: 'Gmail',
-  url: 'https://mail.google.com',
-  username: 'io@x.it',
-  password: 'S3gr3ta!',
+  fields: { url: 'https://mail.google.com', username: 'io@x.it', password: 'S3gr3ta!' },
 };
 
 describe('VaultService: primo avvio', () => {
@@ -135,7 +134,7 @@ describe('VaultService: sblocco e blocco', () => {
     const again = make(ctx.storage).svc;
     expect((await again.getStatus()).phase).toBe('locked');
     await again.unlock(PW);
-    expect(again.getEntry(again.listEntries()[0].id).password).toBe('S3gr3ta!');
+    expect(again.revealField(again.listEntries()[0].id, 'password')).toBe('S3gr3ta!');
   });
 
   it("dopo 3 errori scatta l'attesa crescente, poi si riprova", async () => {
@@ -188,10 +187,12 @@ describe('VaultService: voci', () => {
     const ctx = await ready();
     const { svc, storage } = ctx;
     const a = await svc.addEntry(entry);
-    await svc.addEntry({ name: 'Amazon', username: 'mario', password: 'x' });
+    await svc.addEntry({
+      type: 'login',
+      name: 'Amazon',
+      fields: { username: 'mario', password: 'x' },
+    });
     expect(svc.listEntries().map((e) => e.name)).toEqual(['Amazon', 'Gmail']);
-    expect(svc.listEntries('gma').map((e) => e.name)).toEqual(['Gmail']);
-    expect(svc.listEntries('mario').map((e) => e.name)).toEqual(['Amazon']);
     await svc.updateEntry(a.id, { ...entry, name: 'Google Mail' });
     expect(svc.listEntries().map((e) => e.name)).toEqual(['Amazon', 'Google Mail']);
     await svc.deleteEntry(a.id);
@@ -204,21 +205,24 @@ describe('VaultService: voci', () => {
 
   it('il riassunto non contiene password né note', async () => {
     const ctx = await ready();
-    await ctx.svc.addEntry({ ...entry, notes: 'segreto' });
+    await ctx.svc.addEntry({ ...entry, fields: { ...entry.fields, note: 'segreto' } });
     expect(Object.keys(ctx.svc.listEntries()[0]).sort()).toEqual([
+      'expiresAt',
       'id',
       'name',
+      'searchText',
+      'subtitle',
+      'type',
       'updatedAt',
-      'url',
-      'username',
     ]);
+    expect(JSON.stringify(ctx.svc.listEntries())).not.toMatch(/S3gr3ta|segreto/);
   });
 
   it('input non valido rifiutato senza toccare il disco', async () => {
     const ctx = await ready();
     const writes = ctx.storage.writes;
     await expect(
-      ctx.svc.addEntry({ name: '', username: 'u', password: 'p' }),
+      ctx.svc.addEntry({ type: 'login', name: '', fields: { username: 'u', password: 'p' } }),
     ).rejects.toMatchObject({ code: 'INVALID_INPUT' });
     expect(ctx.storage.writes).toBe(writes);
   });

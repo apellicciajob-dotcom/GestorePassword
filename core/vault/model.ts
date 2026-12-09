@@ -1,103 +1,252 @@
 /**
- * Modello dati del vault e operazioni pure su di esso (nessun I/O, nessuna dipendenza di piattaforma).
- * Il contenuto serializzato qui è ciò che viene cifrato dal formato in core/crypto/vault.ts.
+ * Modello dati del vault (versione 2) e operazioni pure su di esso: nessun I/O, nessuna dipendenza
+ * di piattaforma. Il contenuto serializzato qui è ciò che il formato di core/crypto/vault.ts cifra.
+ *
+ * Versione 2: ogni voce ha un `type` e un insieme di `fields` descritto dal registro (./types.ts).
+ * La versione 1 (solo "login" con campi fissi) viene migrata in memoria alla lettura.
  */
 import { VaultError } from '../crypto/errors';
+import { NAME_MAX, fieldDef, isEntryType, typeDef, type EntryType, type FieldDef } from './types';
 
 export interface VaultEntry {
   id: string;
-  name: string; // nome del sito
-  url: string; // opzionale ('' se assente)
-  username: string;
-  password: string;
-  notes: string; // opzionale ('' se assente)
+  type: EntryType;
+  name: string;
+  /** Solo i campi compilati: l'assenza di una chiave equivale a "vuoto". */
+  fields: Record<string, string>;
   createdAt: number; // ms since epoch
   updatedAt: number;
+  /** Quando il campo `password` è stato impostato/cambiato l'ultima volta (per l'audit). */
+  passwordChangedAt?: number;
 }
 
+export const CURRENT_VERSION = 2;
+
 export interface VaultData {
-  version: 1;
+  version: typeof CURRENT_VERSION;
   entries: VaultEntry[];
 }
 
 export interface EntryInput {
+  type: EntryType;
   name: string;
-  url?: string;
-  username: string;
-  password: string;
-  notes?: string;
+  fields: Record<string, string>;
 }
 
-export const LIMITS = {
-  name: 200,
-  url: 2000,
-  username: 500,
-  password: 1000,
-  notes: 10000,
-} as const;
-
 export function emptyVaultData(): VaultData {
-  return { version: 1, entries: [] };
+  return { version: CURRENT_VERSION, entries: [] };
 }
 
 export function encodeVaultData(data: VaultData): Uint8Array {
   return new TextEncoder().encode(JSON.stringify(data));
 }
 
-/** Decodifica e valida il contenuto decifrato. Un contenuto malformato è considerato corruzione. */
-export function decodeVaultData(bytes: Uint8Array): VaultData {
+// ---------------------------------------------------------------------------------------------
+// Lettura e migrazione
+// ---------------------------------------------------------------------------------------------
+
+const corrupt = (what: string) => new VaultError('CORRUPT', what);
+const isStr = (v: unknown): v is string => typeof v === 'string';
+
+/** Voce della versione 1: campi fissi di un "login". */
+interface V1Entry {
+  id: string;
+  name: string;
+  url: string;
+  username: string;
+  password: string;
+  notes: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** v1 -> v2: ogni voce diventa un "login"; nessun dato viene perso o modificato. */
+export function migrateV1ToV2(raw: { entries: unknown[] }): VaultData {
+  const entries = raw.entries.map((item): VaultEntry => {
+    const e = item as Partial<V1Entry> | null;
+    const ok =
+      e &&
+      isStr(e.id) &&
+      isStr(e.name) &&
+      isStr(e.url) &&
+      isStr(e.username) &&
+      isStr(e.password) &&
+      isStr(e.notes) &&
+      typeof e.createdAt === 'number' &&
+      typeof e.updatedAt === 'number';
+    if (!ok) throw corrupt('voce del vault (v1) non valida');
+    const v1 = e as V1Entry;
+    const fields: Record<string, string> = {};
+    if (v1.url) fields.url = v1.url;
+    if (v1.username) fields.username = v1.username;
+    if (v1.password) fields.password = v1.password;
+    if (v1.notes) fields.note = v1.notes;
+    return {
+      id: v1.id,
+      type: 'login',
+      name: v1.name,
+      fields,
+      createdAt: v1.createdAt,
+      updatedAt: v1.updatedAt,
+      // L'età reale della password non è nota: la data di creazione è il miglior limite disponibile.
+      passwordChangedAt: v1.password ? v1.createdAt : undefined,
+    };
+  });
+  return { version: CURRENT_VERSION, entries };
+}
+
+function validateV2(raw: { entries: unknown[] }): VaultData {
+  for (const item of raw.entries) {
+    const e = item as Partial<VaultEntry> | null;
+    const base =
+      e &&
+      isStr(e.id) &&
+      isEntryType(e.type) &&
+      isStr(e.name) &&
+      e.fields &&
+      typeof e.fields === 'object' &&
+      !Array.isArray(e.fields) &&
+      typeof e.createdAt === 'number' &&
+      typeof e.updatedAt === 'number' &&
+      (e.passwordChangedAt === undefined || typeof e.passwordChangedAt === 'number');
+    if (!base || !Object.values(e.fields as object).every(isStr))
+      throw corrupt('voce del vault non valida');
+  }
+  return { version: CURRENT_VERSION, entries: raw.entries as VaultEntry[] };
+}
+
+/**
+ * Decodifica e valida il contenuto decifrato. Restituisce sempre dati v2; `migrated` dice se il
+ * file era in un formato precedente (il chiamante deve allora salvare e conservare una copia).
+ */
+export function decodeVaultData(bytes: Uint8Array): { data: VaultData; migrated: boolean } {
   let raw: unknown;
   try {
     raw = JSON.parse(new TextDecoder().decode(bytes));
   } catch {
-    throw new VaultError('CORRUPT', 'contenuto del vault non valido');
+    throw corrupt('contenuto del vault non valido');
   }
-  const d = raw as Partial<VaultData> | null;
-  if (!d || d.version !== 1 || !Array.isArray(d.entries)) {
-    throw new VaultError('CORRUPT', 'struttura del vault non valida');
+  const d = raw as { version?: unknown; entries?: unknown } | null;
+  if (!d || typeof d !== 'object' || !Array.isArray(d.entries))
+    throw corrupt('struttura del vault non valida');
+  const body = d as { entries: unknown[] };
+  if (d.version === 1) return { data: migrateV1ToV2(body), migrated: true };
+  if (d.version === CURRENT_VERSION) return { data: validateV2(body), migrated: false };
+  if (typeof d.version === 'number' && d.version > CURRENT_VERSION) {
+    throw new VaultError('UNSUPPORTED', 'vault creato da una versione più recente');
   }
-  const str = (v: unknown) => typeof v === 'string';
-  for (const e of d.entries as Partial<VaultEntry>[]) {
-    const ok =
-      e &&
-      str(e.id) &&
-      str(e.name) &&
-      str(e.url) &&
-      str(e.username) &&
-      str(e.password) &&
-      str(e.notes) &&
-      typeof e.createdAt === 'number' &&
-      typeof e.updatedAt === 'number';
-    if (!ok) throw new VaultError('CORRUPT', 'voce del vault non valida');
-  }
-  return d as VaultData;
+  throw corrupt('versione del contenuto non riconosciuta');
 }
 
-/** Normalizza e valida l'input dell'utente (lancia INVALID_INPUT con messaggio in italiano). */
-export function normalizeInput(input: EntryInput): Required<EntryInput> {
-  const bad = (m: string) => new VaultError('INVALID_INPUT', m);
-  const need = (v: unknown, label: string, max: number, required: boolean): string => {
-    if (v === undefined || v === null) v = '';
-    if (typeof v !== 'string') throw bad(`${label} non valido.`);
-    if (v.length > max) throw bad(`${label} è troppo lungo (massimo ${max} caratteri).`);
-    if (required && v.trim() === '') throw bad(`${label} è obbligatorio.`);
-    return v;
-  };
-  return {
-    name: need(input?.name, 'Il nome del sito', LIMITS.name, true).trim(),
-    url: need(input?.url, "L'URL", LIMITS.url, false).trim(),
-    username: need(input?.username, "L'username", LIMITS.username, false),
-    password: need(input?.password, 'La password', LIMITS.password, true),
-    notes: need(input?.notes, 'Le note', LIMITS.notes, false),
-  };
+// ---------------------------------------------------------------------------------------------
+// Validazione dell'input dell'utente
+// ---------------------------------------------------------------------------------------------
+
+const bad = (message: string) => new VaultError('INVALID_INPUT', message);
+
+function validDate(v: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v);
+}
+
+function normalizeField(def: FieldDef, raw: unknown): string {
+  if (raw === undefined || raw === null) return '';
+  if (typeof raw !== 'string') throw bad(`${def.label}: valore non valido.`);
+  if ([...raw].length > def.maxLength)
+    throw bad(`${def.label}: massimo ${def.maxLength} caratteri.`);
+  if (!def.multiline && /[\r\n]/.test(raw)) throw bad(`${def.label}: non può contenere a capo.`);
+  // I campi sensibili e multilinea si conservano così come sono (una password può iniziare con uno spazio).
+  const value = def.secret || def.multiline ? raw : raw.trim();
+  if (def.kind === 'date' && value !== '' && !validDate(value)) {
+    throw bad(`${def.label}: data non valida (usa il formato AAAA-MM-GG).`);
+  }
+  return value;
+}
+
+/** Normalizza e valida l'input secondo il registro (lancia INVALID_INPUT con messaggio in italiano). */
+export function normalizeInput(input: EntryInput): EntryInput {
+  if (!input || typeof input !== 'object') throw bad('Dati non validi.');
+  if (!isEntryType(input.type)) throw bad('Tipo di voce non valido.');
+  const def = typeDef(input.type);
+  if (typeof input.name !== 'string') throw bad(`${def.nameLabel}: valore non valido.`);
+  const name = input.name.trim();
+  if (name === '') throw bad(`Campo obbligatorio: ${def.nameLabel}.`);
+  if ([...name].length > NAME_MAX) throw bad(`${def.nameLabel}: massimo ${NAME_MAX} caratteri.`);
+  const given = input.fields;
+  if (!given || typeof given !== 'object' || Array.isArray(given)) throw bad('Campi non validi.');
+  for (const key of Object.keys(given)) {
+    if (!fieldDef(input.type, key))
+      throw bad(`Campo non previsto per questo tipo di voce: ${key}.`);
+  }
+  const fields: Record<string, string> = {};
+  for (const f of def.fields) {
+    const value = normalizeField(f, given[f.key]);
+    if (f.required && value.trim() === '') throw bad(`Campo obbligatorio: ${f.label}.`);
+    if (value !== '') fields[f.key] = value;
+  }
+  if (def.requireOneOf && !def.requireOneOf.some((k) => (fields[k] ?? '') !== '')) {
+    const labels = def.requireOneOf.map((k) => fieldDef(input.type, k)?.label ?? k).join(', ');
+    throw bad(`Compila almeno uno tra: ${labels}.`);
+  }
+  return { type: input.type, name, fields };
 }
 
 export function createEntry(input: EntryInput, now: number): VaultEntry {
-  return { id: crypto.randomUUID(), ...normalizeInput(input), createdAt: now, updatedAt: now };
+  const n = normalizeInput(input);
+  return {
+    id: crypto.randomUUID(),
+    ...n,
+    createdAt: now,
+    updatedAt: now,
+    passwordChangedAt: n.fields.password ? now : undefined,
+  };
 }
 
+/** Il tipo di una voce non cambia dopo la creazione. */
 export function updatedEntry(old: VaultEntry, input: EntryInput, now: number): VaultEntry {
-  return { ...old, ...normalizeInput(input), updatedAt: now };
+  if (input?.type !== old.type) throw bad('Il tipo di una voce esistente non si può cambiare.');
+  const n = normalizeInput(input);
+  const passwordChanged = (n.fields.password ?? '') !== (old.fields.password ?? '');
+  return {
+    ...old,
+    name: n.name,
+    fields: n.fields,
+    updatedAt: now,
+    passwordChangedAt: !n.fields.password
+      ? undefined
+      : passwordChanged
+        ? now
+        : old.passwordChangedAt,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Presentazione e ricerca (nulla di sensibile esce da qui)
+// ---------------------------------------------------------------------------------------------
+
+/** Prima riga non vuota tra i campi NON sensibili del sottotitolo (mai segreti nella lista). */
+export function entrySubtitle(e: Pick<VaultEntry, 'type' | 'fields'>): string {
+  for (const key of typeDef(e.type).subtitleFields) {
+    const v = e.fields[key];
+    if (v) return v;
+  }
+  return '';
+}
+
+/** Testo su cui agisce la ricerca: solo campi marcati `searchable` (mai sensibili). */
+export function entrySearchText(e: Pick<VaultEntry, 'type' | 'fields'>): string {
+  return typeDef(e.type)
+    .fields.filter((f) => f.searchable && !f.secret)
+    .map((f) => e.fields[f.key] ?? '')
+    .filter(Boolean)
+    .join(' ');
+}
+
+/** Data di scadenza (AAAA-MM-GG) se il tipo ne ha una e la voce la riporta. */
+export function entryExpiry(e: Pick<VaultEntry, 'type' | 'fields'>): string | undefined {
+  const key = typeDef(e.type).expiryField;
+  return key ? e.fields[key] || undefined : undefined;
 }
 
 /** Minuscolo, senza accenti: "Società" e "societa" combaciano. */
@@ -105,19 +254,21 @@ export function fold(text: string): string {
   return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
 
-/** Ordinamento alfabetico per nome sito (sensibile alla lingua italiana, senza distinguere maiuscole). */
-export function compareEntries(
-  a: Pick<VaultEntry, 'name' | 'username'>,
-  b: Pick<VaultEntry, 'name' | 'username'>,
-): number {
+interface Sortable {
+  name: string;
+  subtitle?: string;
+}
+
+/** Ordinamento alfabetico per nome (italiano, senza distinguere maiuscole né accenti), poi per sottotitolo. */
+export function compareEntries(a: Sortable, b: Sortable): number {
   return (
     a.name.localeCompare(b.name, 'it', { sensitivity: 'base' }) ||
-    a.username.localeCompare(b.username, 'it', { sensitivity: 'base' })
+    (a.subtitle ?? '').localeCompare(b.subtitle ?? '', 'it', { sensitivity: 'base' })
   );
 }
 
-/** Filtro live: tutte le parole digitate devono comparire nel nome sito o nell'username. */
-export function searchEntries<T extends Pick<VaultEntry, 'name' | 'username'>>(
+/** Filtro live: tutte le parole digitate devono comparire nel nome o nel testo di ricerca. */
+export function searchEntries<T extends Sortable & { searchText: string }>(
   entries: T[],
   query: string,
 ): T[] {
@@ -125,7 +276,7 @@ export function searchEntries<T extends Pick<VaultEntry, 'name' | 'username'>>(
   const sorted = [...entries].sort(compareEntries);
   if (terms.length === 0) return sorted;
   return sorted.filter((e) => {
-    const hay = fold(`${e.name} ${e.username}`);
+    const hay = fold(`${e.name} ${e.searchText}`);
     return terms.every((t) => hay.includes(t));
   });
 }

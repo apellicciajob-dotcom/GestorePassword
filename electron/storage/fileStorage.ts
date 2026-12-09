@@ -1,5 +1,5 @@
 /** Adapter di storage per desktop: un file nella cartella dati dell'app, con scrittura atomica. */
-import { promises as fs } from 'node:fs';
+import { constants as fsConstants, promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { VaultStorage } from '../../core';
 
@@ -16,6 +16,17 @@ export class FileVaultStorage implements VaultStorage {
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null;
       throw e;
+    }
+  }
+
+  /** Copia di sicurezza etichettata (es. prima di una migrazione di formato). Non sovrascrive. */
+  async snapshot(label: string): Promise<void> {
+    if (!/^[a-z0-9-]{1,32}$/.test(label)) throw new Error('Etichetta non valida');
+    try {
+      await fs.copyFile(this.file, `${this.file}.${label}.bak`, fsConstants.COPYFILE_EXCL);
+    } catch (e) {
+      const code = (e as NodeJS.ErrnoException).code;
+      if (code !== 'ENOENT' && code !== 'EEXIST') throw e;
     }
   }
 

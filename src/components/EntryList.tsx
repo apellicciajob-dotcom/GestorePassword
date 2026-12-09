@@ -1,4 +1,5 @@
 import type { EntrySummary } from '../../core/api';
+import { typeDef } from '../../core/vault/types';
 
 export default function EntryList({
   entries,
@@ -31,7 +32,10 @@ export default function EntryList({
             </span>
             <span className="entry-text">
               <strong>{e.name}</strong>
-              <small>{e.username || '—'}</small>
+              <small>
+                {typeDef(e.type).label}
+                {e.subtitle ? ` · ${e.subtitle}` : ''}
+              </small>
             </span>
           </button>
         </li>

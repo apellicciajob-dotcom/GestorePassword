@@ -68,6 +68,10 @@ export function registerIpc(
     return status();
   });
   handle('vault:list', () => service.listEntries());
+  handle('vault:reveal', (id: unknown, key: unknown) =>
+    service.revealField(str(id, 'Id', 100), str(key, 'Campo', 100)),
+  );
+  handle('vault:getForEdit', (id: unknown) => service.getEntryForEdit(str(id, 'Id', 100)));
   handle('vault:get', (id: unknown) => service.getEntry(str(id, 'Id', 100)));
   handle('vault:add', (e: unknown) => service.addEntry(input(e)));
   handle('vault:update', (id: unknown, e: unknown) =>
@@ -89,6 +93,6 @@ export function registerIpc(
   });
   handle('clipboard:copyText', (text: unknown) => service.copyText(str(text, 'Testo', 10_000)));
   handle('vault:copy', (id: unknown, field: unknown) =>
-    service.copyField(str(id, 'Id', 100), field as 'username' | 'password'),
+    service.copyField(str(id, 'Id', 100), str(field, 'Campo', 100)),
   );
 }

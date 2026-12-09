@@ -76,7 +76,11 @@ afterEach(() => vi.useRealTimers());
 describe('blocco automatico per inattività', () => {
   it("di default si blocca dopo 5 minuti, avvisa l'interfaccia e azzera lo stato", async () => {
     const { svc, onLocked, clip } = await ready();
-    const e = await svc.addEntry({ name: 'Gmail', username: 'u', password: 'segreta' });
+    const e = await svc.addEntry({
+      type: 'login',
+      name: 'Gmail',
+      fields: { username: 'u', password: 'segreta' },
+    });
     svc.copyField(e.id, 'password');
     vi.advanceTimersByTime(5 * MIN - 1);
     expect(onLocked).not.toHaveBeenCalled();
@@ -104,7 +108,7 @@ describe('blocco automatico per inattività', () => {
   it('dopo il blocco automatico servono di nuovo le credenziali; i dati sono salvi', async () => {
     const storage = memStorage();
     const { svc } = await ready(make({ storage }));
-    await svc.addEntry({ name: 'Gmail', username: 'u', password: 'p' });
+    await svc.addEntry({ type: 'login', name: 'Gmail', fields: { username: 'u', password: 'p' } });
     vi.advanceTimersByTime(5 * MIN);
     await expect(svc.unlock('sbagliata-sbagliata-1')).rejects.toMatchObject({
       code: 'BAD_PASSWORD',
@@ -137,7 +141,11 @@ describe('blocco automatico per inattività', () => {
       ctx.svc.lock(); // blocco a metà scrittura
       await realWrite(d);
     };
-    await ctx.svc.addEntry({ name: 'Gmail', username: 'u', password: 'p' });
+    await ctx.svc.addEntry({
+      type: 'login',
+      name: 'Gmail',
+      fields: { username: 'u', password: 'p' },
+    });
     expect((await ctx.svc.getStatus()).phase).toBe('locked');
     expect(() => ctx.svc.listEntries()).toThrow(/bloccato/);
   });

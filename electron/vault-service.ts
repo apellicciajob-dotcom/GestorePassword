@@ -6,6 +6,12 @@
 import {
   DEFAULT_SETTINGS,
   createEntry,
+  entryExpiry,
+  entrySearchText,
+  entrySubtitle,
+  fieldDef,
+  maskValue,
+  typeDef,
   createVault,
   decodeVaultData,
   emptyVaultData,
@@ -15,7 +21,6 @@ import {
   mergeSettings,
   newDeviceChallenge,
   safeSettings,
-  searchEntries,
   sealVault,
   unlockWithDevice,
   unlockWithRecoveryKey,
@@ -25,6 +30,8 @@ import {
   type EntryFull,
   type EntryInput,
   type EntrySummary,
+  type EntryView,
+  type VaultEntry,
   type PasswordVerified,
   type SecondFactorProvider,
   type Settings,
@@ -185,7 +192,13 @@ export class VaultService {
 
   private async finishUnlock(vault: UnlockedVault): Promise<void> {
     try {
-      this.data = decodeVaultData(vault.plaintext);
+      const { data, migrated } = decodeVaultData(vault.plaintext);
+      if (migrated) {
+        // Prima di scrivere il nuovo formato conserviamo il file com'era (una sola volta).
+        await this.o.storage.snapshot?.('v1');
+        await this.o.storage.write(await sealVault(vault, encodeVaultData(data)));
+      }
+      this.data = data;
     } catch (e) {
       lockVault(vault);
       throw e;
@@ -317,33 +330,86 @@ export class VaultService {
     return entry;
   }
 
-  private static summary(e: EntryFull): EntrySummary {
-    return { id: e.id, name: e.name, url: e.url, username: e.username, updatedAt: e.updatedAt };
+  private static summary(e: VaultEntry): EntrySummary {
+    return {
+      id: e.id,
+      type: e.type,
+      name: e.name,
+      subtitle: entrySubtitle(e),
+      searchText: entrySearchText(e),
+      expiresAt: entryExpiry(e),
+      updatedAt: e.updatedAt,
+    };
   }
 
-  /** Riassunti ordinati per nome sito (senza password né note). `query` opzionale per la ricerca. */
-  listEntries(query = ''): EntrySummary[] {
+  /** Dettaglio senza valori sensibili: i segreti arrivano già mascherati. */
+  private static view(e: VaultEntry): EntryView {
+    const fields = typeDef(e.type)
+      .fields.filter((f) => (e.fields[f.key] ?? '') !== '')
+      .map((f) => ({
+        key: f.key,
+        secret: !!f.secret,
+        display: f.secret ? maskValue(f, e.fields[f.key]!) : e.fields[f.key]!,
+      }));
+    return {
+      id: e.id,
+      type: e.type,
+      name: e.name,
+      fields,
+      createdAt: e.createdAt,
+      updatedAt: e.updatedAt,
+    };
+  }
+
+  /** Riassunti ordinati per nome (nessun dato sensibile). */
+  listEntries(): EntrySummary[] {
     const { data } = this.requireUnlocked();
-    return searchEntries(data.entries, query).map((e) => VaultService.summary(e));
+    return [...data.entries]
+      .map((e) => VaultService.summary(e))
+      .sort(
+        (a, b) =>
+          a.name.localeCompare(b.name, 'it', { sensitivity: 'base' }) ||
+          a.subtitle.localeCompare(b.subtitle, 'it', { sensitivity: 'base' }),
+      );
   }
 
-  getEntry(id: string): EntryFull {
-    return { ...this.find(id) };
+  getEntry(id: string): EntryView {
+    return VaultService.view(this.find(id));
   }
 
-  async addEntry(input: EntryInput): Promise<EntryFull> {
+  /** Un singolo valore su richiesta esplicita (pulsante "Mostra"). */
+  revealField(id: string, key: string): string {
+    const e = this.find(id);
+    if (!fieldDef(e.type, key)) throw new AppError('INVALID_INPUT', 'Campo non valido.');
+    return e.fields[key] ?? '';
+  }
+
+  /** Tutti i valori, per il modulo di modifica. */
+  getEntryForEdit(id: string): EntryFull {
+    const e = this.find(id);
+    return {
+      id: e.id,
+      type: e.type,
+      name: e.name,
+      fields: { ...e.fields },
+      createdAt: e.createdAt,
+      updatedAt: e.updatedAt,
+    };
+  }
+
+  async addEntry(input: EntryInput): Promise<EntryView> {
     const { data } = this.requireUnlocked();
     const entry = createEntry(input, this.now());
     await this.commit({ ...data, entries: [...data.entries, entry] });
-    return { ...entry };
+    return VaultService.view(entry);
   }
 
-  async updateEntry(id: string, input: EntryInput): Promise<EntryFull> {
+  async updateEntry(id: string, input: EntryInput): Promise<EntryView> {
     const { data } = this.requireUnlocked();
     const old = this.find(id);
     const entry = updatedEntry(old, input, this.now());
     await this.commit({ ...data, entries: data.entries.map((e) => (e.id === id ? entry : e)) });
-    return { ...entry };
+    return VaultService.view(entry);
   }
 
   async deleteEntry(id: string): Promise<void> {
@@ -354,11 +420,14 @@ export class VaultService {
 
   // ---------- appunti ----------
 
-  /** Copia un campo negli appunti (dal main: la password non transita dal renderer) e lo cancella dopo N secondi. */
-  copyField(id: string, field: 'username' | 'password'): { clearsInSeconds: number } {
-    if (field !== 'username' && field !== 'password')
-      throw new AppError('INVALID_INPUT', 'Campo non valido.');
-    return this.copyText(this.find(id)[field]);
+  /** Copia un campo negli appunti (dal main: il valore non transita dal renderer) e lo cancella dopo N secondi. */
+  copyField(id: string, key: string): { clearsInSeconds: number } {
+    return this.copyText(
+      this.revealField(id, key) ||
+        (() => {
+          throw new AppError('INVALID_INPUT', 'Campo vuoto.');
+        })(),
+    );
   }
 
   /**

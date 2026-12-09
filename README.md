@@ -3,7 +3,7 @@
 Gestore di password personale (MVP): locale, cifrato a riposo. Electron + React + TypeScript.
 Nessun backend, nessun cloud. GitHub è usato solo come repository del codice; il NAS solo per backup manuali.
 
-> **Stato:** Fasi 0-4 (scheletro, sblocco con master password, vault con ricerca, generatore, blocco automatico).
+> **Stato:** Fasi 0-5 (scheletro, sblocco con master password, vault con ricerca, generatore, blocco automatico, tipi di voce).
 > Piattaforma attuale: **solo Windows**. macOS e Android sono rimandati.
 
 ## ⚠ Modalità temporanea: secondo fattore DISATTIVATO
@@ -102,7 +102,11 @@ piattaforma.
 | 2    | Vault: aggiungi/modifica/elimina, ricerca live, ordinamento, copia rapida                         | fatta                               |
 | 3    | Generatore di password (CSPRNG, 8-64 caratteri, robustezza, copia, "Usa questa")                  | fatta                               |
 | 4    | Blocco automatico configurabile (1-120 min, predefinito 5), impostazioni, azzeramento dello stato | fatta                               |
-| 5    | Packaging installer Windows                                                                       | da fare                             |
+| 5    | Modello a tipi (login, chiave API, PIN, nota sicura, credenziali multiple), migrazione v1→v2      | fatta                               |
+| 6    | Cestino (30 giorni), icone per categoria, promemoria scadenze                                     | da fare                             |
+| 7    | Importazione CSV, esportazione cifrata (.vpbackup), ripristino da backup                          | da fare                             |
+| 8    | Generatore di passphrase, audit delle password, scorciatoia globale di blocco                     | da fare                             |
+| 9    | Packaging installer Windows                                                                       | da fare                             |
 
 ## Da fare in futuro
 

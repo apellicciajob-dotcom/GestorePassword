@@ -4,6 +4,7 @@ export type * from './api';
 export * from './crypto/errors';
 export * from './crypto/vault';
 export * from './vault/model';
+export * from './vault/types';
 export * from './strength';
 export * from './generator';
 export * from './settings';

@@ -556,3 +556,50 @@ input[type='checkbox'] {
   border-radius: 8px;
   margin: 12px 0 0;
 }
+
+/* Fase 5: filtro per tipo e scelta del tipo */
+.type-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 12px 8px;
+}
+.chip {
+  border: 1px solid var(--border, #d5d3cc);
+  background: transparent;
+  color: inherit;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.chip.on {
+  background: var(--accent, #0f766e);
+  border-color: var(--accent, #0f766e);
+  color: #fff;
+}
+.type-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.type-card {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--border, #d5d3cc);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.type-card:hover,
+.type-card:focus-visible {
+  border-color: var(--accent, #0f766e);
+}
+.type-card small {
+  opacity: 0.75;
+}

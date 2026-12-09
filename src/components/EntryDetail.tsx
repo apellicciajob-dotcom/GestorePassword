@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import type { EntryFull } from '../../core/api';
+import type { EntryView } from '../../core/api';
+import { typeDef } from '../../core/vault/types';
+import { api, run } from '../lib/api';
 
 function safeHref(url: string): string | null {
   try {
@@ -10,22 +12,81 @@ function safeHref(url: string): string | null {
   }
 }
 
-/** Dettaglio di una voce. Testo selezionabile; copia rapida di username e password dal main. */
+/** Una riga del dettaglio. I valori sensibili arrivano mascherati; "Mostra" li chiede al main. */
+function FieldRow({
+  entry,
+  fieldKey,
+  label,
+  display,
+  secret,
+  multiline,
+  isUrl,
+  onCopy,
+  onError,
+}: {
+  entry: EntryView;
+  fieldKey: string;
+  label: string;
+  display: string;
+  secret: boolean;
+  multiline: boolean;
+  isUrl: boolean;
+  onCopy: (key: string, label: string) => void;
+  onError: (m: string) => void;
+}) {
+  const [revealed, setRevealed] = useState<string | null>(null);
+  async function toggle() {
+    if (revealed !== null) return setRevealed(null);
+    const r = await run(api.revealField(entry.id, fieldKey));
+    if (r.error !== undefined) return onError(r.error);
+    setRevealed(r.data);
+  }
+  const shown = revealed ?? display;
+  const href = isUrl ? safeHref(display) : null;
+  return (
+    <div className={`kv ${multiline ? 'block' : ''}`}>
+      <span className="k">{label}</span>
+      {href ? (
+        <a className="v selectable" href={href} target="_blank" rel="noopener noreferrer">
+          {display}
+        </a>
+      ) : (
+        <span className={`v selectable ${secret ? 'mono' : ''} ${multiline ? 'notes' : ''}`}>
+          {shown}
+        </span>
+      )}
+      <span className="btn-pair">
+        {secret && (
+          <button className="btn ghost small" onClick={toggle}>
+            {revealed !== null ? 'Nascondi' : 'Mostra'}
+          </button>
+        )}
+        {(secret || fieldKey === 'username' || fieldKey === 'codice_utente') && (
+          <button className="btn small" onClick={() => onCopy(fieldKey, label)}>
+            Copia
+          </button>
+        )}
+      </span>
+    </div>
+  );
+}
+
+/** Dettaglio di una voce: un blocco per ogni campo compilato, ciascuno con il proprio "Copia". */
 export default function EntryDetail({
   entry,
   onCopy,
   onEdit,
   onDelete,
+  onError,
 }: {
-  entry: EntryFull;
-  onCopy: (field: 'username' | 'password') => void;
+  entry: EntryView;
+  onCopy: (key: string, label: string) => void;
   onEdit: () => void;
   onDelete: () => void;
+  onError: (m: string) => void;
 }) {
-  const [reveal, setReveal] = useState(false);
+  const def = typeDef(entry.type);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const href = entry.url ? safeHref(entry.url) : null;
-
   return (
     <div className="detail">
       <header className="detail-head">
@@ -34,42 +95,27 @@ export default function EntryDetail({
         </span>
         <div>
           <h2>{entry.name}</h2>
-          {entry.url &&
-            (href ? (
-              <a href={href} target="_blank" rel="noopener noreferrer">
-                {entry.url}
-              </a>
-            ) : (
-              <span className="muted">{entry.url}</span>
-            ))}
+          <span className="muted">{def.label}</span>
         </div>
       </header>
 
-      <div className="kv">
-        <span className="k">Username</span>
-        <span className="v selectable">{entry.username || '—'}</span>
-        <button className="btn small" onClick={() => onCopy('username')} disabled={!entry.username}>
-          Copia
-        </button>
-      </div>
-      <div className="kv">
-        <span className="k">Password</span>
-        <span className="v selectable mono">{reveal ? entry.password : '••••••••••••'}</span>
-        <span className="btn-pair">
-          <button className="btn ghost small" onClick={() => setReveal((r) => !r)}>
-            {reveal ? 'Nascondi' : 'Mostra'}
-          </button>
-          <button className="btn small" onClick={() => onCopy('password')}>
-            Copia
-          </button>
-        </span>
-      </div>
-      {entry.notes && (
-        <div className="kv block">
-          <span className="k">Note</span>
-          <p className="v selectable notes">{entry.notes}</p>
-        </div>
-      )}
+      {entry.fields.map((f) => {
+        const fd = def.fields.find((x) => x.key === f.key)!;
+        return (
+          <FieldRow
+            key={f.key}
+            entry={entry}
+            fieldKey={f.key}
+            label={fd.label}
+            display={f.display}
+            secret={f.secret}
+            multiline={!!fd.multiline}
+            isUrl={fd.kind === 'url'}
+            onCopy={onCopy}
+            onError={onError}
+          />
+        );
+      })}
       <p className="muted small-text">
         Aggiornata il {new Date(entry.updatedAt).toLocaleString('it-IT')}
       </p>
