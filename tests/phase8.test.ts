@@ -140,6 +140,7 @@ function setup(taken: Set<string>) {
     },
   };
   let locks = 0;
+  let shown = 0;
   let saved: unknown;
   const svc = new VaultService({
     storage,
@@ -153,9 +154,17 @@ function setup(taken: Set<string>) {
     clipboard: { writeText() {}, readText: () => '' },
     shortcut,
     onLocked: () => void locks++,
+    onShortcut: () => void shown++,
     kdfN: 2 ** 15,
   });
-  return { svc, registered, press: () => handler?.(), locks: () => locks, saved: () => saved };
+  return {
+    svc,
+    registered,
+    press: () => handler?.(),
+    locks: () => locks,
+    shown: () => shown,
+    saved: () => saved,
+  };
 }
 const PW = 'Correct-Horse-Battery-2026!';
 async function ready(taken = new Set<string>()) {
@@ -166,13 +175,17 @@ async function ready(taken = new Set<string>()) {
 }
 
 describe('scorciatoia globale nel servizio', () => {
-  it('si registra a vault sbloccato, blocca quando premuta, si toglie al blocco', async () => {
+  it('si registra, blocca quando premuta, resta attiva anche a vault bloccato', async () => {
     const c = await ready();
     expect(c.registered).toEqual(['Ctrl+Alt+L']);
     expect(c.svc.getShortcutStatus()).toEqual({ shortcut: 'Ctrl+Alt+L', registered: true });
     c.press();
     expect(c.locks()).toBe(1);
-    expect(c.registered).toEqual([]);
+    expect(c.registered).toEqual(['Ctrl+Alt+L']); // resta attiva: serve a riportare davanti lo sblocco
+    expect(c.shown()).toBe(1);
+    c.press(); // già bloccato: porta solo la finestra davanti
+    expect(c.locks()).toBe(1);
+    expect(c.shown()).toBe(2);
     expect(() => c.svc.listEntries()).toThrow(/bloccato/);
   });
   it("già usata da un'altra app: lo stato lo dice con un messaggio, non fallisce in silenzio", async () => {
@@ -201,16 +214,17 @@ describe('scorciatoia globale nel servizio', () => {
     await c.svc.updateSettings({ lockShortcut: 'Alt+F9' });
     expect(c.registered).toEqual(['Alt+F9']);
   });
-  it('se la scorciatoia salvata diventa occupata, allo sblocco si segnala; poi si può cambiarla', async () => {
+  it("all'avvio, prima dello sblocco, la scorciatoia è già attiva; se occupata lo stato lo dice", async () => {
     const taken = new Set<string>();
     const c = await ready(taken);
     await c.svc.updateSettings({ lockShortcut: 'Ctrl+Alt+K' });
-    c.svc.lock();
-    taken.add('Ctrl+Alt+K'); // nel frattempo un'altra app la prende
-    await c.svc.unlock(PW);
-    expect(c.svc.getShortcutStatus()).toMatchObject({ shortcut: 'Ctrl+Alt+K', registered: false });
-    await c.svc.updateSettings({ lockShortcut: 'Ctrl+Alt+J' });
-    expect(c.svc.getShortcutStatus()).toEqual({ shortcut: 'Ctrl+Alt+J', registered: true });
+    taken.add('Ctrl+Alt+L'); // nuovo avvio: nel frattempo un'altra app ha preso la combinazione
+    const c2 = setup(taken);
+    await c2.svc.preloadShortcut();
+    expect(c2.registered).toEqual([]);
+    taken.clear();
+    await c2.svc.preloadShortcut();
+    expect(c2.registered).toEqual(['Ctrl+Alt+L']); // senza vault né config nel nuovo servizio: predefinita
   });
   it("l'audit nel servizio non restituisce password", async () => {
     const c = await ready();

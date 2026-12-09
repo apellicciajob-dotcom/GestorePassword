@@ -39,6 +39,18 @@ const dataDir = (): string => process.env.VAULT_DATA_DIR ?? app.getPath('userDat
 
 app.on('will-quit', () => globalShortcut.unregisterAll());
 
+/** Porta la finestra in primo piano, anche se minimizzata o coperta (Windows limita il "rubare" il focus). */
+function bringToFront(): void {
+  const w = mainWindow;
+  if (!w || w.isDestroyed()) return;
+  if (w.isMinimized()) w.restore();
+  w.show();
+  w.setAlwaysOnTop(true); // trucco standard: sale sopra le altre finestre, poi si toglie
+  w.focus();
+  w.moveTop();
+  w.setAlwaysOnTop(false);
+}
+
 function createVaultService(): VaultService {
   const dir = dataDir();
   return new VaultService({
@@ -68,6 +80,7 @@ function createVaultService(): VaultService {
       unregister: () => globalShortcut.unregisterAll(),
     },
     onLocked: () => mainWindow?.webContents.send('vault:locked'),
+    onShortcut: bringToFront,
   });
 }
 
@@ -162,6 +175,7 @@ if (!app.requestSingleInstanceLock()) {
     powerMonitor.on('lock-screen', () => service.lockAutomatically());
     powerMonitor.on('suspend', () => service.lockAutomatically());
     createWindow();
+    void service.preloadShortcut();
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();

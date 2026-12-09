@@ -79,6 +79,8 @@ export interface ShortcutPort {
 
 export interface VaultServiceOptions {
   shortcut?: ShortcutPort;
+  /** La scorciatoia è stata premuta: l'app porta la finestra in primo piano (anche se minimizzata). */
+  onShortcut?: () => void;
   storage: VaultStorage;
   /** Se assente, le impostazioni restano ai valori predefiniti e non vengono salvate. */
   settings?: SettingsStore;
@@ -299,8 +301,6 @@ export class VaultService {
     if (this.lockTimer) clearTimeout(this.lockTimer);
     this.lockTimer = null;
     if (this.vault) lockVault(this.vault);
-    this.o.shortcut?.unregister();
-    this.shortcutStatus = { shortcut: '', registered: false };
     this.vault = null;
     this.data = null;
     this.pendingImport = null;
@@ -365,11 +365,22 @@ export class VaultService {
 
   /** Registra (o toglie) la scorciatoia di blocco e ricorda l'esito, così l'interfaccia può dirlo all'utente. */
   private applyShortcut(accelerator: string): ShortcutStatus {
+    // Già registrata (il blocco non la toglie): niente da fare, così non c'è mai un istante senza scorciatoia.
+    if (
+      accelerator !== '' &&
+      this.shortcutStatus.registered &&
+      this.shortcutStatus.shortcut === accelerator
+    ) {
+      return this.shortcutStatus;
+    }
     this.o.shortcut?.unregister();
     if (!this.o.shortcut || accelerator === '') {
       return (this.shortcutStatus = { shortcut: accelerator, registered: false });
     }
-    const r = this.o.shortcut.register(accelerator, () => this.lockAutomatically());
+    const r = this.o.shortcut.register(accelerator, () => {
+      this.lockAutomatically(); // se è già bloccato non fa nulla
+      this.o.onShortcut?.(); // e comunque porta la finestra in primo piano
+    });
     return (this.shortcutStatus = r.ok
       ? { shortcut: accelerator, registered: true }
       : {
@@ -379,6 +390,21 @@ export class VaultService {
             r.message ??
             `La scorciatoia ${accelerator} è già usata da un'altra applicazione (o non è registrabile). Scegline un'altra nelle Impostazioni.`,
         });
+  }
+
+  /**
+   * All'avvio dell'app, prima dello sblocco: registra la scorciatoia salvata, così resta attiva anche a vault
+   * bloccato (in quel caso porta solo in primo piano la schermata di sblocco: non può sbloccare nulla).
+   */
+  async preloadShortcut(): Promise<void> {
+    if (!this.o.shortcut) return;
+    let accelerator = DEFAULT_SETTINGS.lockShortcut;
+    try {
+      accelerator = safeSettings(await this.o.settings?.load()).lockShortcut;
+    } catch {
+      /* impostazioni illeggibili: scorciatoia predefinita */
+    }
+    this.applyShortcut(accelerator);
   }
 
   getShortcutStatus(): ShortcutStatus {
