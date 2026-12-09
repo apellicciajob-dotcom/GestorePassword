@@ -1,0 +1,133 @@
+import { useState, type FormEvent } from 'react';
+import type { VaultStatus } from '../../core/api';
+import PasswordField from '../components/PasswordField';
+import SecondFactorBadge from '../components/SecondFactorBadge';
+import StrengthMeter from '../components/StrengthMeter';
+import { api, run } from '../lib/api';
+
+const MIN_LENGTH = 12;
+
+/** Primo avvio: scelta della master password, poi mostra la recovery key (obbligatoria). */
+export default function SetupScreen({
+  status,
+  onDone,
+}: {
+  status: VaultStatus;
+  onDone: (s: VaultStatus) => void;
+}) {
+  const [pw, setPw] = useState('');
+  const [pw2, setPw2] = useState('');
+  const [recovery, setRecovery] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  const valid = [...pw].length >= MIN_LENGTH && pw === pw2;
+
+  async function create(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    const r = await run(api.beginSetup(pw));
+    setBusy(false);
+    if (r.error !== undefined) return setError(r.error);
+    setRecovery(r.data.recoveryKey);
+  }
+
+  async function confirm() {
+    setBusy(true);
+    const r = await run(api.confirmSetup());
+    setBusy(false);
+    if (r.error !== undefined) return setError(r.error);
+    setRecovery(null);
+    setPw('');
+    setPw2('');
+    onDone(r.data);
+  }
+
+  async function back() {
+    await run(api.cancelSetup());
+    setRecovery(null);
+    setSaved(false);
+  }
+
+  async function copyKey() {
+    try {
+      await navigator.clipboard.writeText(recovery ?? '');
+      setCopied(true);
+    } catch {
+      setError('Copia non riuscita: seleziona la chiave con il mouse e usa Ctrl+C.');
+    }
+  }
+
+  if (recovery) {
+    return (
+      <main className="center">
+        <section className="card wide">
+          <h1>Salva la tua recovery key</h1>
+          <p>
+            Serve se il secondo fattore (volto, impronta o PIN del PC) non sarà più disponibile, ad
+            esempio dopo un cambio di PC. <strong>Non verrà mostrata di nuovo.</strong> Conservala
+            fuori dal PC (carta, NAS, altro backup sicuro). Chi ha la recovery key <em>e</em> la
+            master password può aprire il vault.
+          </p>
+          <code className="recovery" data-testid="recovery-key">
+            {recovery}
+          </code>
+          <div className="row">
+            <button className="btn" onClick={copyKey}>
+              {copied ? 'Copiata ✓' : 'Copia'}
+            </button>
+          </div>
+          <label className="check">
+            <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} />
+            Ho salvato la recovery key in un posto sicuro
+          </label>
+          {error && <p className="error">{error}</p>}
+          <div className="row end">
+            <button className="btn ghost" onClick={back} disabled={busy}>
+              Indietro
+            </button>
+            <button className="btn primary" onClick={confirm} disabled={!saved || busy}>
+              {busy ? 'Salvataggio…' : 'Continua'}
+            </button>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <main className="center">
+      <form className="card" onSubmit={create}>
+        <h1>Benvenuto in VaultPersonale</h1>
+        <SecondFactorBadge status={status.secondFactor} />
+        <p>
+          Scegli la <strong>master password</strong>: è l&apos;unica che dovrai ricordare e{' '}
+          <strong>non può essere recuperata</strong> se la dimentichi. Meglio una frase lunga
+          (almeno {MIN_LENGTH} caratteri).
+        </p>
+        <PasswordField
+          id="pw"
+          label="Master password"
+          value={pw}
+          onChange={(e) => setPw(e.target.value)}
+          autoFocus
+        />
+        <StrengthMeter password={pw} />
+        <PasswordField
+          id="pw2"
+          label="Ripeti la master password"
+          value={pw2}
+          onChange={(e) => setPw2(e.target.value)}
+        />
+        {pw2 && pw !== pw2 && <p className="error">Le due password non coincidono.</p>}
+        {error && <p className="error">{error}</p>}
+        <button className="btn primary block" disabled={!valid || busy}>
+          {busy ? 'Creazione in corso…' : 'Crea il vault'}
+        </button>
+      </form>
+    </main>
+  );
+}

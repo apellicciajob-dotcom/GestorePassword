@@ -7,6 +7,7 @@ directories:
 files:
   - dist/**
   - dist-electron/**
+  - native/win-hello/build/Release/*.node
   - package.json
 asar: true
 win:
@@ -14,3 +15,7 @@ win:
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
+# L'addon nativo (native/win-hello) si compila a parte con `npm run build:native`.
+npmRebuild: false
+asarUnpack:
+  - native/win-hello/build/Release/*.node

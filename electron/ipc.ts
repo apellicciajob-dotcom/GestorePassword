@@ -1,0 +1,80 @@
+/**
+ * Canali IPC tra renderer e main. Ogni handler:
+ *  - verifica che la richiesta arrivi dalla nostra pagina (non da altri frame/URL);
+ *  - convalida i tipi degli argomenti (il renderer non è fidato);
+ *  - restituisce { ok, data } oppure { ok:false, code, message } con testi sicuri per l'utente.
+ */
+import { app, ipcMain, type IpcMainInvokeEvent } from 'electron';
+import type { ApiResult, EntryInput } from '../core';
+import { AppError, describeError } from './errors';
+import type { VaultService } from './vault-service';
+
+function str(v: unknown, label: string, max = 10_000): string {
+  if (typeof v !== 'string' || v.length > max)
+    throw new AppError('INVALID_INPUT', `${label} non valido.`);
+  return v;
+}
+
+function input(v: unknown): EntryInput {
+  if (!v || typeof v !== 'object') throw new AppError('INVALID_INPUT', 'Dati non validi.');
+  return v as EntryInput; // i campi sono convalidati in core/vault/model.ts (normalizeInput)
+}
+
+export function registerIpc(
+  service: VaultService,
+  isTrustedSender: (e: IpcMainInvokeEvent) => boolean,
+): void {
+  const handle = <A extends unknown[], T>(channel: string, fn: (...args: A) => Promise<T> | T) =>
+    ipcMain.handle(channel, async (event, ...args): Promise<ApiResult<T>> => {
+      if (!isTrustedSender(event))
+        return { ok: false, code: 'FORBIDDEN', message: 'Richiesta non autorizzata.' };
+      try {
+        return { ok: true, data: await fn(...(args as A)) };
+      } catch (e) {
+        return { ok: false, ...describeError(e) };
+      }
+    });
+
+  const status = () => service.getStatus();
+
+  ipcMain.handle('app:info', (event) => {
+    if (!isTrustedSender(event)) throw new Error('Sender IPC non autorizzato');
+    return { version: app.getVersion(), platform: process.platform };
+  });
+
+  handle('vault:status', status);
+  handle('vault:beginSetup', (pw: unknown) => service.beginSetup(str(pw, 'Password', 1000)));
+  handle('vault:confirmSetup', async () => {
+    await service.confirmSetup();
+    return status();
+  });
+  handle('vault:cancelSetup', () => {
+    service.cancelSetup();
+    return null;
+  });
+  handle('vault:unlock', async (pw: unknown) => {
+    await service.unlock(str(pw, 'Password', 1000));
+    return status();
+  });
+  handle('vault:unlockRecovery', async (pw: unknown, key: unknown) => {
+    await service.unlockWithRecovery(str(pw, 'Password', 1000), str(key, 'Recovery key', 200));
+    return status();
+  });
+  handle('vault:lock', () => {
+    service.lock();
+    return status();
+  });
+  handle('vault:list', () => service.listEntries());
+  handle('vault:get', (id: unknown) => service.getEntry(str(id, 'Id', 100)));
+  handle('vault:add', (e: unknown) => service.addEntry(input(e)));
+  handle('vault:update', (id: unknown, e: unknown) =>
+    service.updateEntry(str(id, 'Id', 100), input(e)),
+  );
+  handle('vault:delete', async (id: unknown) => {
+    await service.deleteEntry(str(id, 'Id', 100));
+    return null;
+  });
+  handle('vault:copy', (id: unknown, field: unknown) =>
+    service.copyField(str(id, 'Id', 100), field as 'username' | 'password'),
+  );
+}

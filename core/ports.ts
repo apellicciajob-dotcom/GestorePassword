@@ -31,10 +31,11 @@ export interface SecondFactorProvider {
   /** Crea la credenziale legata al dispositivo (una tantum, al setup). */
   enroll(): Promise<void>;
   /**
-   * Chiede la verifica all'utente e restituisce il segreto (>= 32 byte, stabile nel tempo).
+   * Chiede la verifica all'utente e restituisce il segreto (>= 32 byte, stabile nel tempo),
+   * ottenuto firmando `challenge` (salvato nell'intestazione del vault).
    * Lancia un errore se la verifica fallisce o viene annullata.
    */
-  deriveSecret(promptReason: string): Promise<Uint8Array>;
+  deriveSecret(challenge: Uint8Array, promptReason: string): Promise<Uint8Array>;
   /** Rimuove la credenziale del dispositivo (reset / disattivazione). */
   remove(): Promise<void>;
 }

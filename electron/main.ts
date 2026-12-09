@@ -7,34 +7,49 @@
 import {
   app,
   BrowserWindow,
+  clipboard,
   Menu,
   session,
-  ipcMain,
   shell,
   type IpcMainInvokeEvent,
 } from 'electron';
 import path from 'node:path';
+import { getCredentialName } from './config';
+import { registerIpc } from './ipc';
+import { createSecondFactor } from './os-auth';
+import { FileVaultStorage } from './storage/fileStorage';
+import { VaultService } from './vault-service';
 
 // In sviluppo scripts/dev.mjs imposta questa variabile con l'URL del dev server Vite.
 const DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL;
 const isDev = Boolean(DEV_SERVER_URL);
 
 /** Origine consentita per le chiamate IPC. */
-function isTrustedSender(event: IpcMainInvokeEvent): boolean {
+export function isTrustedSender(event: IpcMainInvokeEvent): boolean {
   const url = event.senderFrame?.url ?? '';
   return isDev ? url.startsWith(DEV_SERVER_URL as string) : url.startsWith('file://');
 }
 
-function registerIpc(): void {
-  // Esempio minimo di canale IPC: informazioni non sensibili sull'app.
-  ipcMain.handle('app:info', (event) => {
-    if (!isTrustedSender(event)) throw new Error('Sender IPC non autorizzato');
-    return { version: app.getVersion(), platform: process.platform };
+let mainWindow: BrowserWindow | null = null;
+
+/** Cartella dati: %APPDATA%/<nome app>. VAULT_DATA_DIR serve solo per test/sviluppo isolati. */
+const dataDir = (): string => process.env.VAULT_DATA_DIR ?? app.getPath('userData');
+
+function createVaultService(): VaultService {
+  const dir = dataDir();
+  return new VaultService({
+    storage: new FileVaultStorage(dir),
+    secondFactor: createSecondFactor({
+      credentialName: () => getCredentialName(dir),
+      getWindowHandle: () => mainWindow?.getNativeWindowHandle(),
+    }),
+    clipboard,
+    onLocked: () => mainWindow?.webContents.send('vault:locked'),
   });
 }
 
 function createWindow(): void {
-  const win = new BrowserWindow({
+  const win = (mainWindow = new BrowserWindow({
     width: 1100,
     height: 720,
     minWidth: 720,
@@ -52,7 +67,8 @@ function createWindow(): void {
       devTools: isDev, // DevTools solo in sviluppo
       spellcheck: false,
     },
-  });
+  }));
+  win.on('closed', () => (mainWindow = null));
 
   win.once('ready-to-show', () => win.show());
 
@@ -113,7 +129,7 @@ if (!app.requestSingleInstanceLock()) {
       ]),
     );
 
-    registerIpc();
+    registerIpc(createVaultService(), isTrustedSender);
     createWindow();
 
     app.on('activate', () => {

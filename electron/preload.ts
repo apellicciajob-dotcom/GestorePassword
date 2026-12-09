@@ -1,11 +1,32 @@
 /**
- * Preload: l'UNICO ponte tra renderer e main. Espone un'API minima e tipizzata;
+ * Preload: l'UNICO ponte tra renderer e main. Espone un'API minima e tipizzata (core/api.ts);
  * non espone mai ipcRenderer né altri oggetti Electron/Node.
  */
 import { contextBridge, ipcRenderer } from 'electron';
+import type { VaultApi } from '../core/api';
 
-const api = {
-  getAppInfo: (): Promise<{ version: string; platform: string }> => ipcRenderer.invoke('app:info'),
+const call = (channel: string, ...args: unknown[]) => ipcRenderer.invoke(channel, ...args);
+
+const api: VaultApi = {
+  getAppInfo: () => call('app:info'),
+  getStatus: () => call('vault:status'),
+  beginSetup: (password) => call('vault:beginSetup', password),
+  confirmSetup: () => call('vault:confirmSetup'),
+  cancelSetup: () => call('vault:cancelSetup'),
+  unlock: (password) => call('vault:unlock', password),
+  unlockWithRecovery: (password, key) => call('vault:unlockRecovery', password, key),
+  lock: () => call('vault:lock'),
+  listEntries: () => call('vault:list'),
+  getEntry: (id) => call('vault:get', id),
+  addEntry: (input) => call('vault:add', input),
+  updateEntry: (id, input) => call('vault:update', id, input),
+  deleteEntry: (id) => call('vault:delete', id),
+  copyField: (id, field) => call('vault:copy', id, field),
+  onLocked: (callback) => {
+    const listener = () => callback();
+    ipcRenderer.on('vault:locked', listener);
+    return () => ipcRenderer.removeListener('vault:locked', listener);
+  },
 };
 
 contextBridge.exposeInMainWorld('vaultApi', api);

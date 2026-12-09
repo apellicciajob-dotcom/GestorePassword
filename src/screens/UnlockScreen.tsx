@@ -1,0 +1,91 @@
+import { useState, type FormEvent } from 'react';
+import type { VaultStatus } from '../../core/api';
+import PasswordField from '../components/PasswordField';
+import SecondFactorBadge from '../components/SecondFactorBadge';
+import { api, run } from '../lib/api';
+
+/**
+ * Sblocco con master password. Se il secondo fattore è attivo mostra i due passaggi;
+ * in modalità degradata nasconde il passaggio e mostra l'avviso "Secondo fattore non attivo".
+ */
+export default function UnlockScreen({
+  status,
+  onDone,
+}: {
+  status: VaultStatus;
+  onDone: (s: VaultStatus) => void;
+}) {
+  const [pw, setPw] = useState('');
+  const [recoveryKey, setRecoveryKey] = useState('');
+  const [useRecovery, setUseRecovery] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [needRecovery, setNeedRecovery] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    const r = await run(useRecovery ? api.unlockWithRecovery(pw, recoveryKey) : api.unlock(pw));
+    setBusy(false);
+    if (r.error !== undefined) {
+      if (r.code === 'SECOND_FACTOR_UNAVAILABLE') setNeedRecovery(true);
+      setPw('');
+      return setError(r.error);
+    }
+    setPw('');
+    setRecoveryKey('');
+    onDone(r.data);
+  }
+
+  return (
+    <main className="center">
+      <form className="card" onSubmit={submit}>
+        <h1>VaultPersonale</h1>
+        <SecondFactorBadge status={status.secondFactor} />
+        {status.secondFactor.active && (
+          <ol className="steps" aria-label="Passaggi di sblocco">
+            <li className="current">1 · Master password</li>
+            <li>2 · Verifica del dispositivo</li>
+          </ol>
+        )}
+        <PasswordField
+          id="pw"
+          label="Master password"
+          value={pw}
+          onChange={(e) => setPw(e.target.value)}
+          autoFocus
+        />
+        {useRecovery && (
+          <div className="field">
+            <label htmlFor="rk">Recovery key</label>
+            <input
+              id="rk"
+              value={recoveryKey}
+              onChange={(e) => setRecoveryKey(e.target.value)}
+              spellCheck={false}
+              autoComplete="off"
+              placeholder="XXXX-XXXX-…"
+            />
+          </div>
+        )}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <button
+          className="btn primary block"
+          disabled={!pw || busy || (useRecovery && !recoveryKey)}
+        >
+          {busy ? 'Verifica in corso…' : 'Sblocca'}
+        </button>
+        {(needRecovery || useRecovery) && (
+          <button type="button" className="btn link" onClick={() => setUseRecovery((v) => !v)}>
+            {useRecovery ? 'Torna allo sblocco normale' : 'Usa la recovery key'}
+          </button>
+        )}
+      </form>
+    </main>
+  );
+}

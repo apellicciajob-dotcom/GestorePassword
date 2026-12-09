@@ -24,11 +24,15 @@ export default tseslint.config(
       'no-restricted-imports': [
         'error',
         {
+          paths: ['fs', 'path', 'crypto', 'os', 'buffer'].map((name) => ({
+            name,
+            message:
+              'Il core non può dipendere da API di piattaforma: usare WebCrypto o le porte in core/ports.ts.',
+          })),
           patterns: [
             {
-              group: ['node:*', 'electron', '@capacitor/*', 'fs', 'path', 'crypto'],
-              message:
-                'Il core non pu� dipendere da API di piattaforma: usare le porte in core/ports.ts.',
+              group: ['node:*', 'electron', '@capacitor/*'],
+              message: 'Il core non può dipendere da API di piattaforma.',
             },
           ],
         },

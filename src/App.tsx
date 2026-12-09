@@ -1,20 +1,34 @@
 import { useEffect, useState } from 'react';
-import { appTitle } from './lib/greeting';
+import type { VaultStatus } from '../core/api';
+import SetupScreen from './screens/SetupScreen';
+import UnlockScreen from './screens/UnlockScreen';
+import VaultScreen from './screens/VaultScreen';
+import { api, run } from './lib/api';
 
-/** Segnaposto della Fase 0: verifica solo che renderer, preload e IPC comunichino. */
+/** Sceglie la schermata in base allo stato del vault: setup, sblocco o vault. */
 export default function App() {
-  const [info, setInfo] = useState<{ version: string; platform: string } | null>(null);
+  const [status, setStatus] = useState<VaultStatus | null>(null);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    void window.vaultApi.getAppInfo().then(setInfo);
+    void run(api.getStatus()).then((r) =>
+      r.error !== undefined ? setError(r.error) : setStatus(r.data),
+    );
   }, []);
 
-  return (
-    <main className="placeholder">
-      <h1>{info ? appTitle(info.version) : 'VaultPersonale'}</h1>
-      <p>Scheletro dell'app pronto. Piattaforma: {info?.platform ?? '…'}</p>
-      {/* Campo di prova: copia/incolla deve funzionare ovunque. */}
-      <input type="text" placeholder="Prova copia/incolla qui" />
-    </main>
-  );
+  if (error)
+    return (
+      <main className="center">
+        <p className="error">{error}</p>
+      </main>
+    );
+  if (!status)
+    return (
+      <main className="center">
+        <p className="muted">Caricamento…</p>
+      </main>
+    );
+  if (status.phase === 'setup') return <SetupScreen status={status} onDone={setStatus} />;
+  if (status.phase === 'locked') return <UnlockScreen status={status} onDone={setStatus} />;
+  return <VaultScreen status={status} onLocked={setStatus} />;
 }

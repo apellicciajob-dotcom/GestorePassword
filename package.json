@@ -10,6 +10,7 @@
     "dev": "node scripts/dev.mjs",
     "build:renderer": "vite build",
     "build:main": "tsc -p tsconfig.electron.json",
+    "build:native": "cd native/win-hello && node-gyp rebuild",
     "build": "npm run build:renderer && npm run build:main",
     "start": "npm run build && electron .",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.electron.json --noEmit && tsc -p tsconfig.core.json",
@@ -21,6 +22,8 @@
     "dist:win": "npm run build && electron-builder --win nsis"
   },
   "dependencies": {
+    "@noble/hashes": "^2.5.0",
+    "node-addon-api": "^8.9.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -35,6 +38,7 @@
     "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
+    "node-gyp": "^12.4.0",
     "prettier": "^3.10.2",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.75.0",

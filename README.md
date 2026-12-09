@@ -1,45 +1,99 @@
 # VaultPersonale
 
-Gestore di password personale (MVP): locale, cifrato a riposo, doppio fattore all'apertura.
-Electron + React + TypeScript. Nessun backend, nessun cloud.
+Gestore di password personale (MVP): locale, cifrato a riposo. Electron + React + TypeScript.
+Nessun backend, nessun cloud. GitHub è usato solo come repository del codice; il NAS solo per backup manuali.
 
-> Stato: **Fase 0** (scheletro). Piattaforma attuale: solo Windows. Il supporto macOS è rimandato.
+> **Stato:** Fasi 0-2 (scheletro, sblocco con master password, vault con ricerca).
+> Piattaforma attuale: **solo Windows**. macOS e Android sono rimandati.
+
+## ⚠ Modalità temporanea: secondo fattore DISATTIVATO
+
+L'architettura prevede due fattori all'apertura (master password + verifica del dispositivo con Windows Hello).
+**Per ora il secondo fattore è disattivato e il vault si apre con la sola master password.**
+
+- **Motivo:** sul PC di sviluppo le credenziali Windows Hello risultano danneggiate a livello di sistema (errore
+  `0x80090016`), quindi l'addon nativo non ha potuto essere verificato end-to-end. È un problema locale, non del codice.
+- **Cosa vede l'utente:** il badge _"Secondo fattore non attivo - Sicurezza ridotta"_ è sempre visibile e il passaggio
+  del secondo fattore è nascosto. Un vault creato in questa modalità **non** richiede il dispositivo.
+- **Cosa resta pronto:** l'adapter (`electron/os-auth/`), l'addon C++/WinRT (`native/win-hello/`, compila con
+  `npm run build:native`) e il supporto nel core e nel servizio. Non sono stati rimossi.
+- **Riattivazione (futura):** impostare `VP_SECOND_FACTOR=windows-hello` dopo aver riparato Windows Hello e aver
+  verificato la finestra di Hello. Un vault già creato senza secondo fattore **non** lo acquisisce da solo: servirà una
+  migrazione (da progettare).
+
+### Limiti del secondo fattore (quando verrà attivato)
+
+- Le credenziali di Windows Hello sono condivise a livello di **account utente**: un altro programma dello stesso
+  utente può richiedere la firma, ma solo se l'utente conferma con Windows Hello. Il nome della credenziale non è un
+  segreto.
+- La protezione è efficace contro il **furto del file `vault.enc`** (disco, NAS, backup): la chiave è legata al TPM e non
+  è estraibile. **Non** protegge da malware già in esecuzione con i permessi dell'utente (che potrebbe anche leggere
+  la memoria dopo lo sblocco o registrare la master password).
+- La finestra di Windows Hello potrebbe apparire dietro l'app o su un altro monitor. L'addon usa le API "ForWindow"
+  per agganciarla, ma **l'aggancio non è stato verificato** (vedi sopra).
 
 ## Comandi
 
-| Comando            | Effetto                                              |
-| ------------------ | ---------------------------------------------------- |
-| `npm install`      | Installa le dipendenze                               |
-| `npm run dev`      | Sviluppo (Vite + Electron)                           |
-| `npm run build`    | Compila renderer (`dist/`) e main (`dist-electron/`) |
-| `npm start`        | Build e avvio dell'app compilata                     |
-| `npm run check`    | Typecheck + lint + test                              |
-| `npm run dist:win` | Installer Windows (`release/`), build locale         |
+| Comando                | Effetto                                                  |
+| ---------------------- | -------------------------------------------------------- |
+| `npm install`          | Installa le dipendenze                                   |
+| `npm run dev`          | Sviluppo (Vite + Electron)                               |
+| `npm run build`        | Compila renderer (`dist/`) e main (`dist-electron/`)     |
+| `npm start`            | Build e avvio dell'app compilata                         |
+| `npm run check`        | Typecheck + lint + test                                  |
+| `npm run build:native` | Compila l'addon Windows Hello (richiede Build Tools C++) |
+| `npm run dist:win`     | Installer Windows (`release/`), build locale             |
+
+Se `npm install` non scarica il binario di Electron: `node node_modules/electron/install.js`.
+
+## Sicurezza dei dati
+
+- Cifratura **AES-256-GCM** con chiave casuale del vault; chiave di sblocco derivata dalla master password con
+  **scrypt N=2^17, r=8, p=1** (parametri scritti nel file e verificati in lettura: rifiuto di valori deboli o eccessivi).
+- Il file `vault.enc` (cartella dati dell'app, `%APPDATA%\vault-personale`) è cifrato; scrittura atomica con copia `.bak`.
+- La master password non viene mai salvata. **Non è recuperabile**: la recovery key sostituisce il secondo fattore,
+  non la master password.
+- **Recovery key** obbligatoria al primo avvio (mostrata una volta, scritta su disco solo dopo la conferma).
+  Va conservata fuori dal PC, ad esempio sul NAS: la copia sul NAS è **manuale**.
+- Compromesso noto: la master password è verificata prima del secondo fattore (requisito UX), quindi chi ha il file può
+  provare password offline con il costo di scrypt. Per questo la master password deve essere lunga (minimo 12 caratteri
+  e almeno ~60 bit stimati, imposto dall'app). Con il secondo fattore attivo i dati restano comunque indecifrabili.
+- Dopo 3 tentativi errati scatta un'attesa crescente. Gli appunti vengono svuotati dopo 30 secondi (solo se contengono
+  ancora ciò che l'app ha copiato) e al blocco.
+- Le password transitano verso l'interfaccia solo su richiesta esplicita (dettaglio di una voce); la copia avviene dal
+  processo principale.
+- Limite noto: JavaScript non garantisce l'azzeramento della memoria; le chiavi vengono azzerate al blocco (best effort).
+  Gli appunti di Windows possono essere registrati dalla cronologia degli appunti o da software di terze parti.
+
+### Hardening dell'app
+
+`contextIsolation`, `sandbox`, `nodeIntegration: false`, CSP rigorosa (senza script/stili inline), permessi negati,
+nessuna navigazione o nuova finestra, DevTools solo in sviluppo, istanza singola, IPC con verifica dell'origine e
+convalida degli argomenti. `Math.random()` è vietato dal lint: solo CSPRNG.
 
 ## Struttura
 
-- `core/` logica indipendente dalla piattaforma (crittografia, vault, porte/interfacce): niente Node/Electron/DOM
-- `electron/` processo main e preload (unico ponte verso il renderer)
-- `src/` frontend React (`components/`, `screens/`, `lib/`, `styles/`)
-- `native/` addon nativi (Windows Hello, dalla Fase 1)
+- `core/` logica indipendente dalla piattaforma (crittografia, modello del vault, porte/interfacce): niente Node/Electron
+- `electron/` processo main (servizio vault, IPC, storage su file, adapter del secondo fattore)
+- `native/win-hello/` addon nativo Windows Hello (C++/WinRT, N-API)
+- `src/` interfaccia React (`components/`, `screens/`, `lib/`, `styles/`)
 - `tests/` test automatici
-- `assets/` icone e risorse
-
-## Sicurezza (hardening attivo)
-
-`contextIsolation`, `sandbox`, `nodeIntegration: false`, CSP rigorosa (senza script/stili inline),
-permessi negati, nessuna navigazione o nuova finestra, DevTools solo in sviluppo, istanza singola,
-IPC con verifica dell'origine. `Math.random()` è vietato dal lint: solo CSPRNG di `crypto`.
-
-## Dati sensibili
-
-`vault.enc` e le recovery key non vanno MAI nel repository (vedi `.gitignore`).
-GitHub è usato solo come repository del codice; il NAS solo per backup manuali.
 
 ## Architettura multipiattaforma (predisposizione Android)
 
-Android (Capacitor, frontend React riusato) � **futuro** e non implementato. Per prepararlo:
-`core/` contiene la logica portabile e dichiara in `core/ports.ts` le interfacce `VaultStorage`
-e `SecondFactorProvider`. Ogni piattaforma fornisce un adapter: Windows = file system + Windows Hello
-(`electron/`), Android = plugin Capacitor + BiometricPrompt/Keystore. Il lint impedisce al core di
-importare API di piattaforma.
+Android (Capacitor, frontend React riusato) è **futuro** e non implementato. `core/` contiene la logica portabile
+(WebCrypto + `@noble/hashes` per scrypt, che WebCrypto non offre) e dichiara in `core/ports.ts` le interfacce
+`VaultStorage` e `SecondFactorProvider`. Ogni piattaforma fornisce un adapter: Windows = file system + Windows Hello
+(`electron/`); Android = plugin Capacitor + BiometricPrompt/Keystore. Il lint impedisce al core di importare API di
+piattaforma.
+
+## Stato delle fasi
+
+| Fase | Contenuto                                                                 | Stato                               |
+| ---- | ------------------------------------------------------------------------- | ----------------------------------- |
+| 0    | Scheletro, hardening, lint, test                                          | fatta                               |
+| 1    | Core crittografico, sblocco con master password, setup con recovery key   | fatta (secondo fattore disattivato) |
+| 2    | Vault: aggiungi/modifica/elimina, ricerca live, ordinamento, copia rapida | fatta                               |
+| 3    | Generatore di password                                                    | da fare                             |
+| 4    | Blocco automatico configurabile                                           | da fare                             |
+| 5    | Packaging installer Windows                                               | da fare                             |

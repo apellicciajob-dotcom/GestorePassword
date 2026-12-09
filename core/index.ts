@@ -1,3 +1,8 @@
 // Punto d'ingresso del core indipendente dalla piattaforma.
-// Dalla Fase 1: formato vault, derivazione chiavi, cifratura, modello dati, generatore password.
 export type * from './ports';
+export type * from './api';
+export * from './crypto/errors';
+export * from './crypto/vault';
+export * from './vault/model';
+export * from './strength';
+export { formatRecoveryKey, parseRecoveryKey, generateRecoveryKey } from './crypto/recoveryKey';
