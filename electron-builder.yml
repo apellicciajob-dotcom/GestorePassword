@@ -11,10 +11,19 @@ files:
   - package.json
 asar: true
 win:
-  target: nsis
+  target:
+    - target: nsis
+      arch: x64
+  icon: assets/icon.png
+  artifactName: VaultPersonale-Setup-${version}.${ext}
 nsis:
   oneClick: false
+  perMachine: false # installazione per l'utente corrente, senza amministratore
   allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: VaultPersonale
+  deleteAppDataOnUninstall: false # la disinstallazione NON cancella mai il vault
 # L'addon nativo (native/win-hello) si compila a parte con `npm run build:native`.
 npmRebuild: false
 asarUnpack:

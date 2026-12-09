@@ -3,7 +3,7 @@
 Gestore di password personale (MVP): locale, cifrato a riposo. Electron + React + TypeScript.
 Nessun backend, nessun cloud. GitHub è usato solo come repository del codice; il NAS solo per backup manuali.
 
-> **Stato:** Fasi 0-8 (scheletro, sblocco, vault con ricerca, generatore, blocco automatico, tipi di voce, cestino, icone, scadenze, CSV, backup cifrato, passphrase, audit, scorciatoia di blocco).
+> **Stato:** Fasi 0-9 (scheletro, sblocco, vault con ricerca, generatore, blocco automatico, tipi di voce, cestino, icone, scadenze, CSV, backup cifrato, passphrase, audit, scorciatoia di blocco, installer).
 > Piattaforma attuale: **solo Windows**. macOS e Android sono rimandati.
 
 ## ⚠ Modalità temporanea: secondo fattore DISATTIVATO
@@ -178,6 +178,25 @@ Dal pulsante "Dati":
   comuni, anche con maiuscole e cifre finali) e vecchie (oltre 2 anni dall'ultimo cambio; per le voci senza data si usa la
   creazione). Il calcolo avviene nel processo principale e il risultato non contiene mai password. Solo segnalazione.
 
+## Installer Windows (Fase 9)
+
+```powershell
+npm run dist:win
+```
+
+Crea `release\VaultPersonale-Setup-<versione>.exe` (NSIS, x64). L'installazione è per l'utente corrente (nessun
+amministratore), con scelta della cartella, collegamento sul desktop e nel menu Start. L'app installata si avvia come
+qualsiasi programma, senza npm né terminale.
+
+- **Dati:** il vault e la configurazione stanno in `%APPDATA%\VaultPersonale` (fuori dalla cartella del programma).
+  Aggiornare o disinstallare l'app **non cancella mai il vault**: per rimuoverlo si elimina a mano quella cartella.
+  Prima di disinstallare conviene fare un backup `.vpbackup` (Dati → Backup).
+- **Firma:** l'installer non è firmato (nessun certificato): Windows SmartScreen può mostrare "Windows ha protetto il PC";
+  si procede con "Ulteriori informazioni → Esegui comunque".
+- **Secondo fattore (Windows Hello):** non incluso nell'installer finché la riparazione è in sospeso; l'app parte in
+  modalità ridotta, segnalata dal badge in alto.
+- L'icona è in `assets/icon.png`; `release/` non è versionata.
+
 ## Stato delle fasi
 
 | Fase | Contenuto                                                                                                                                          | Stato                               |
@@ -191,7 +210,7 @@ Dal pulsante "Dati":
 | 6    | Cestino (30 giorni), icone per categoria, promemoria scadenze, suggerimenti URL, robustezza nel modulo, importazione CSV e modello                 | fatta                               |
 | 7    | Esportazione cifrata (.vpbackup) e ripristino da backup                                                                                            | fatta                               |
 | 8    | Generatore di passphrase, audit delle password, scorciatoia globale di blocco                                                                      | fatta                               |
-| 9    | Packaging installer Windows                                                                                                                        | da fare                             |
+| 9    | Packaging installer Windows                                                                                                                        | fatta                               |
 
 ## Da fare in futuro
 
