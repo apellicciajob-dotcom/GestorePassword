@@ -21,6 +21,9 @@ export default function Brand({ large = false }: { large?: boolean }) {
         />
       </svg>
       {!large && <span className="brand-name">VaultPersonale</span>}
+      <span className="version" data-tip="Versione dell’app installata">
+        v{__APP_VERSION__}
+      </span>
     </span>
   );
 }

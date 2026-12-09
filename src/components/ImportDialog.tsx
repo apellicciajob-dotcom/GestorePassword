@@ -139,24 +139,26 @@ export default function ImportDialog({
                   (istruzioni) vengono ignorate.
                 </li>
               </ul>
+              <div className="template-actions">
+                <button
+                  className="btn primary"
+                  onClick={openTemplate}
+                  data-tip="Apre subito il modello con Excel (o il programma predefinito per i CSV), senza scegliere dove salvarlo. Il file temporaneo si cancella alla chiusura dell’app."
+                >
+                  Apri modello con Excel
+                </button>
+                <button
+                  className="btn"
+                  onClick={template}
+                  data-tip="Salva sul PC un file CSV già pronto, con istruzioni e una riga di esempio, da compilare e poi importare"
+                >
+                  Scarica modello CSV
+                </button>
+              </div>
             </section>
             {error && <p className="error">{error}</p>}
             {info && <p className="muted">{info}</p>}
             <div className="row end">
-              <button
-                className="btn"
-                onClick={openTemplate}
-                data-tip="Apre subito il modello con Excel (o il programma predefinito per i CSV), senza scegliere dove salvarlo. Il file temporaneo si cancella alla chiusura dell’app."
-              >
-                Apri modello con Excel
-              </button>
-              <button
-                className="btn"
-                onClick={template}
-                data-tip="Salva sul PC un file CSV già pronto, con istruzioni e una riga di esempio, da compilare e poi importare"
-              >
-                Scarica modello CSV
-              </button>
               <button className="btn ghost" onClick={close}>
                 Chiudi
               </button>

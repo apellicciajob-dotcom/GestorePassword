@@ -1,6 +1,14 @@
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { readFileSync } from 'node:fs';
+
+// La versione mostrata nell'app viene sempre da package.json: niente da aggiornare a mano.
+const { version } = JSON.parse(
+  readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
+) as {
+  version: string;
+};
 
 // CSP rigorosa per la build di produzione (vedi index.html).
 // In sviluppo Vite inietta script/stili inline e usa un WebSocket per l'HMR,
@@ -23,6 +31,7 @@ function devCsp(): Plugin {
 
 export default defineConfig({
   plugins: [react(), devCsp()],
+  define: { __APP_VERSION__: JSON.stringify(version) },
   base: './', // percorsi relativi: l'app in produzione è caricata via file://
   build: { outDir: 'dist', emptyOutDir: true },
   server: { port: 5173, strictPort: true },
