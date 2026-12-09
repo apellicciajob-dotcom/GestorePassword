@@ -15,7 +15,7 @@ import {
   shell,
 } from 'electron';
 import path from 'node:path';
-import { FileSettingsStore, getCredentialName } from './config';
+import { FileSettingsStore, getCredentialName, legacyUserDataDir } from './config';
 import { cleanTemplate, createFilePort } from './files';
 import { registerIpc, type SenderEvent } from './ipc';
 import { createSecondFactor } from './os-auth';
@@ -31,6 +31,9 @@ export function isTrustedSender(event: SenderEvent): boolean {
   const url = event.senderFrame?.url ?? '';
   return isDev ? url.startsWith(DEV_SERVER_URL as string) : url.startsWith('file://');
 }
+
+// Il nome del prodotto è cambiato ma la cartella dati NO: va fissata prima di ogni uso di userData.
+app.setPath('userData', legacyUserDataDir(app.getPath('appData')));
 
 let mainWindow: BrowserWindow | null = null;
 let vaultService: VaultService | null = null;

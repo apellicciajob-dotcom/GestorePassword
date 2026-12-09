@@ -1,4 +1,4 @@
-/** Marchio dell'app: scudo con serratura e nome. */
+/** Marchio dell'app: scudo con la A di Apex e nome. */
 export default function Brand({ large = false }: { large?: boolean }) {
   const size = large ? 44 : 26;
   return (
@@ -11,16 +11,16 @@ export default function Brand({ large = false }: { large?: boolean }) {
           </linearGradient>
         </defs>
         <path d="M16 2l11 4v8c0 7.2-4.6 12.6-11 15C9.6 26.6 5 21.2 5 14V6z" fill="url(#brand-g)" />
-        <rect x="11" y="14" width="10" height="8" rx="1.8" fill="#fff" />
         <path
-          d="M13 14v-2.2a3 3 0 0 1 6 0V14"
+          d="M10.5 23.5L16 9l5.5 14.5M12.6 18.8h6.8"
           fill="none"
           stroke="#fff"
-          strokeWidth="1.8"
+          strokeWidth="2.6"
           strokeLinecap="round"
+          strokeLinejoin="round"
         />
       </svg>
-      {!large && <span className="brand-name">VaultPersonale</span>}
+      {!large && <span className="brand-name">ApexVault Advance</span>}
       <span className="version" data-tip="Versione dell’app installata">
         v{__APP_VERSION__}
       </span>

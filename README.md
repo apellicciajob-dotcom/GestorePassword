@@ -1,4 +1,4 @@
-# VaultPersonale
+# ApexVault Advance
 
 Gestore di password personale (MVP): locale, cifrato a riposo. Electron + React + TypeScript.
 Nessun backend, nessun cloud. GitHub è usato solo come repository del codice; il NAS solo per backup manuali.
@@ -50,7 +50,7 @@ Se `npm install` non scarica il binario di Electron: `node node_modules/electron
 
 - Cifratura **AES-256-GCM** con chiave casuale del vault; chiave di sblocco derivata dalla master password con
   **scrypt N=2^17, r=8, p=1** (parametri scritti nel file e verificati in lettura: rifiuto di valori deboli o eccessivi).
-- Il file `vault.enc` (cartella dati dell'app, `%APPDATA%\VaultPersonale`) è cifrato; scrittura atomica con copia `.bak`.
+- Il file `vault.enc` (cartella dati dell'app, `%APPDATA%\VaultPersonale`, il nome storico: non cambia per non perdere i dati esistenti) è cifrato; scrittura atomica con copia `.bak`.
 - La master password non viene mai salvata. **Non è recuperabile**: la recovery key sostituisce il secondo fattore,
   non la master password.
 - **Recovery key** obbligatoria al primo avvio (mostrata una volta, scritta su disco solo dopo la conferma).
@@ -184,11 +184,11 @@ Dal pulsante "Dati":
 npm run dist:win
 ```
 
-Crea `release\VaultPersonale-Setup-<versione>.exe` (NSIS, x64). L'installazione è per l'utente corrente (nessun
+Crea `release\ApexVault-Advance-Setup-<versione>.exe` (NSIS, x64). L'installazione è per l'utente corrente (nessun
 amministratore), con scelta della cartella, collegamento sul desktop e nel menu Start. L'app installata si avvia come
 qualsiasi programma, senza npm né terminale.
 
-- **Dati:** il vault e la configurazione stanno in `%APPDATA%\VaultPersonale` (fuori dalla cartella del programma).
+- **Dati:** il vault e la configurazione stanno in `%APPDATA%\VaultPersonale` (nome storico, mantenuto per compatibilità; fuori dalla cartella del programma).
   Aggiornare o disinstallare l'app **non cancella mai il vault**: per rimuoverlo si elimina a mano quella cartella.
   Prima di disinstallare conviene fare un backup `.vpbackup` (Dati → Backup).
 - **Firma:** l'installer non è firmato (nessun certificato): Windows SmartScreen può mostrare "Windows ha protetto il PC";

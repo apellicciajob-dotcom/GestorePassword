@@ -148,7 +148,7 @@ export class VaultService {
       await this.o.secondFactor.enroll();
       deviceSecret = await this.o.secondFactor.deriveSecret(
         deviceChallenge,
-        'Configura VaultPersonale',
+        'Configura ApexVault Advance',
       );
     }
     const data = emptyVaultData();
@@ -272,7 +272,7 @@ export class VaultService {
         }
         const secret = await this.o.secondFactor.deriveSecret(
           v1.deviceChallenge,
-          'Sblocca VaultPersonale',
+          'Sblocca ApexVault Advance',
         );
         await this.finishUnlock(await unlockWithDevice(v1, secret));
       } else {
@@ -818,7 +818,7 @@ export class VaultService {
         }
         throw new AppError(
           'BACKUP_INVALID',
-          'Il file scelto non è un backup valido di VaultPersonale.',
+          'Il file scelto non è un backup valido di ApexVault Advance.',
         );
       }
       throw e;

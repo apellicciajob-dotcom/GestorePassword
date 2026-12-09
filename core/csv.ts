@@ -16,7 +16,8 @@ export interface CsvRow {
 export function parseCsv(input: string): CsvRow[] {
   let text = input.replace(new RegExp(`^${BOM}+`), '');
   text = text.replace(/\r\n?/g, '\n');
-  const firstLine = text.split('\n', 1)[0] ?? '';
+  // Il separatore si sceglie sull'intestazione: le righe di commento iniziali (# ...) non contano.
+  const firstLine = text.split('\n').find((l) => !/^"?#/.test(l)) ?? '';
   const delimiter = ([',', ';', '\t'] as const)
     .map((d) => ({ d, n: countOutsideQuotes(firstLine, d) }))
     .sort((a, b) => b.n - a.n)[0]!.d;
@@ -117,16 +118,20 @@ export const TEMPLATE_EXAMPLE_PREFIX = 'ESEMPIO';
 export const CSV_TEMPLATE_HEADERS = ['Nome', 'URL', 'Username', 'Password', 'Note'] as const;
 
 const BOM = String.fromCharCode(0xfeff);
+/** Separatore del modello: il punto e virgola, quello atteso da Excel con le impostazioni italiane. */
+export const CSV_TEMPLATE_DELIMITER = ';';
+
 const q = (v: string) => (/[",;\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 
 /** Righe di istruzioni in testa al modello (iniziano con #: l'importazione le ignora). */
 export const CSV_TEMPLATE_COMMENTS = [
-  '# MODELLO DI IMPORTAZIONE - VaultPersonale',
+  '# MODELLO DI IMPORTAZIONE - ApexVault Advance',
   "# Compila una riga per ogni voce, sotto l'intestazione. Le righe che iniziano con # vengono ignorate.",
   "# Nome = come vuoi chiamare la voce (se lo lasci vuoto si usa il sito dell'URL).",
   '# URL = indirizzo del sito. Username = nome utente o email.',
   '# Password = OBBLIGATORIA: le righe senza password non vengono importate.',
   '# Note = testo libero facoltativo.',
+  '# Questo file usa il punto e virgola (;) per separare le colonne.',
   '# La riga che inizia con ESEMPIO serve solo a mostrare il formato: puoi cancellarla.',
   "# Dopo l'importazione elimina questo file: contiene le password in chiaro.",
 ] as const;
@@ -143,9 +148,10 @@ export const CSV_TEMPLATE_EXAMPLE = [
 /** Contenuto del modello CSV: istruzioni (commenti), intestazioni e una riga di esempio (ignorata). */
 export function csvTemplate(): string {
   const lines = [
-    ...CSV_TEMPLATE_COMMENTS,
-    CSV_TEMPLATE_HEADERS.join(','),
-    CSV_TEMPLATE_EXAMPLE.map(q).join(','),
+    // Tra virgolette se contengono il separatore: in Excel restano in una sola cella.
+    ...CSV_TEMPLATE_COMMENTS.map(q),
+    CSV_TEMPLATE_HEADERS.join(CSV_TEMPLATE_DELIMITER),
+    CSV_TEMPLATE_EXAMPLE.map(q).join(CSV_TEMPLATE_DELIMITER),
   ];
   // BOM iniziale: Excel riconosce l'UTF-8 e mostra bene le lettere accentate.
   return `${BOM}${lines.join('\r\n')}\r\n`;

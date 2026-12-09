@@ -1,6 +1,6 @@
 # Build locale sul PC (nessuna CI). Solo Windows per ora.
 appId: it.personale.vaultpersonale
-productName: VaultPersonale
+productName: ApexVault Advance
 directories:
   output: release
   buildResources: assets
@@ -15,14 +15,14 @@ win:
     - target: nsis
       arch: x64
   icon: assets/icon.png
-  artifactName: VaultPersonale-Setup-${version}.${ext}
+  artifactName: ApexVault-Advance-Setup-${version}.${ext}
 nsis:
   oneClick: false
   perMachine: false # installazione per l'utente corrente, senza amministratore
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: VaultPersonale
+  shortcutName: ApexVault Advance
   deleteAppDataOnUninstall: false # la disinstallazione NON cancella mai il vault
 # L'addon nativo (native/win-hello) si compila a parte con `npm run build:native`.
 npmRebuild: false

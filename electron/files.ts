@@ -6,8 +6,13 @@ import path from 'node:path';
 import { cleanTemplateDir, openTemplateFile, type TemplateOpenResult } from './template-file';
 
 /** Cartella temporanea del modello CSV aperto con Excel. */
-export const templateDir = (): string => path.join(app.getPath('temp'), 'VaultPersonale');
-export const cleanTemplate = (): Promise<boolean> => cleanTemplateDir(templateDir());
+export const templateDir = (): string => path.join(app.getPath('temp'), 'ApexVault Advance');
+/** Cancella anche la cartella usata dalle versioni precedenti (0.1.1). */
+const oldTemplateDir = (): string => path.join(app.getPath('temp'), 'VaultPersonale');
+export const cleanTemplate = async (): Promise<boolean> =>
+  (await Promise.all([cleanTemplateDir(templateDir()), cleanTemplateDir(oldTemplateDir())])).every(
+    Boolean,
+  );
 const MAX_BACKUP_BYTES = 64 * 1024 * 1024;
 export const MAX_CSV_BYTES = 10 * 1024 * 1024;
 
@@ -66,7 +71,7 @@ export function createFilePort(getWindow: () => BrowserWindow | null): FilePort 
         title: 'Salva il backup cifrato',
         defaultPath: path.join(app.getPath('documents'), defaultName),
         buttonLabel: 'Salva backup',
-        filters: [{ name: 'Backup VaultPersonale', extensions: [BACKUP_EXTENSION] }],
+        filters: [{ name: 'Backup ApexVault Advance', extensions: [BACKUP_EXTENSION] }],
         properties: ['showOverwriteConfirmation' as const, 'createDirectory' as const],
       };
       const r = win
@@ -97,7 +102,7 @@ export function createFilePort(getWindow: () => BrowserWindow | null): FilePort 
         title: 'Scegli il backup da ripristinare',
         properties: ['openFile' as const],
         filters: [
-          { name: 'Backup VaultPersonale', extensions: [BACKUP_EXTENSION] },
+          { name: 'Backup ApexVault Advance', extensions: [BACKUP_EXTENSION] },
           { name: 'Tutti i file', extensions: ['*'] },
         ],
       };

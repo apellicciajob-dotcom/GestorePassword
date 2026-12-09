@@ -1,11 +1,11 @@
 {
-  "name": "vault-personale",
-  "productName": "VaultPersonale",
-  "version": "0.1.1",
+  "name": "apexvault-advance",
+  "productName": "ApexVault Advance",
+  "version": "0.1.2",
   "description": "Gestore di password personale, locale e cifrato (MVP)",
   "private": true,
   "license": "UNLICENSED",
-  "author": "VaultPersonale",
+  "author": "ApexVault Advance",
   "main": "dist-electron/electron/main.js",
   "scripts": {
     "dev": "node scripts/dev.mjs",

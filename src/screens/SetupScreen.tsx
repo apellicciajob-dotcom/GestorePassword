@@ -120,7 +120,7 @@ export default function SetupScreen({
     <main className="center">
       <form className="card" onSubmit={create}>
         <Brand large />
-        <h1>Benvenuto in VaultPersonale</h1>
+        <h1>Benvenuto in ApexVault Advance</h1>
         <SecondFactorBadge status={status.secondFactor} />
         <p>
           Scegli la <strong>master password</strong>: è l&apos;unica che dovrai ricordare e{' '}
