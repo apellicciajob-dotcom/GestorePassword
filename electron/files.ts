@@ -27,7 +27,7 @@ export interface FilePort {
   /** Selettore di un CSV o di un file Excel (.xlsx), già convertito in testo; null se l'utente annulla. */
   pickCsv(): Promise<{ name: string; text: string } | null>;
   /** Salvataggio di un CSV; false se l'utente annulla. */
-  saveCsv(defaultName: string, text: string): Promise<boolean>;
+  saveCsv(defaultName: string, text: string, title?: string): Promise<boolean>;
   /** Scrive il modello Excel in una cartella temporanea e lo apre con il programma predefinito. */
   openTemplate(bytes: Uint8Array): Promise<TemplateOpenResult>;
   /** Selettore di cartella (per la cartella predefinita dei backup); null se annulla. */
@@ -62,10 +62,10 @@ export function createFilePort(getWindow: () => BrowserWindow | null): FilePort 
       }
       return { name, text: await fs.readFile(file, 'utf8') };
     },
-    async saveCsv(defaultName, text) {
+    async saveCsv(defaultName, text, title = 'Salva il modello CSV') {
       const win = getWindow();
       const options = {
-        title: 'Salva il modello CSV',
+        title,
         defaultPath: defaultName,
         filters: [{ name: 'File CSV', extensions: ['csv'] }],
       };

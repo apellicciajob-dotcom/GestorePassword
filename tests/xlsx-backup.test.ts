@@ -97,3 +97,22 @@ describe('impostazione backupDir e nomi dei backup', () => {
     expect(BACKUP_FORMAT).toBe('vaultpersonale-backup');
   });
 });
+
+describe('numeri di riga nei file Excel', () => {
+  it('coincidono con quelli del foglio anche se il foglio inizia dopo righe vuote', () => {
+    const ws = XLSX.utils.aoa_to_sheet([]);
+    XLSX.utils.sheet_add_aoa(
+      ws,
+      [
+        ['Nome', 'URL', 'Username', 'Password', 'Note'],
+        ['Senza password', '', 'u', '', ''],
+      ],
+      { origin: 'A3' }, // i dati iniziano alla riga 3 di Excel
+    );
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'F');
+    const bytes = new Uint8Array(XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) as Buffer);
+    const r = readPasswordCsv(xlsxToCsvText(bytes));
+    expect(r.rejected).toEqual([{ line: 4, reason: 'password mancante' }]);
+  });
+});

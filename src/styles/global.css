@@ -1103,3 +1103,38 @@ h2 .info {
   gap: 8px;
   margin-top: 12px;
 }
+.dialog-head {
+  position: relative;
+}
+.dialog-close {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  padding: 6px;
+}
+.import-main {
+  margin: 4px 0 16px;
+  padding: 18px 18px 14px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+.import-main h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+.btn.big {
+  padding: 14px 28px;
+  font-size: 16px;
+  font-weight: 650;
+  margin: 8px 0 10px;
+}
+.template-box h3 {
+  font-size: 14px;
+}
+.import-result {
+  font-size: 16px;
+}
+.brand-name {
+  white-space: nowrap;
+}

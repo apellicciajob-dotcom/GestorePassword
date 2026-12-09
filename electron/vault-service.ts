@@ -20,6 +20,9 @@ import {
   normalizeInput,
   purgeExpiredTrash,
   readPasswordCsv,
+  buildImportReport,
+  DUPLICATE_REASON,
+  type ImportReportItem,
   type CsvRecord,
   type ImportPreview,
   type TrashSummary,
@@ -108,6 +111,8 @@ export class VaultService {
   private pendingRestore: { fileName: string; createdAt: number; data: VaultData } | null = null;
   private shortcutStatus: ShortcutStatus = { shortcut: '', registered: false };
   private pendingImport: { records: CsvRecord[]; fileName: string } | null = null;
+  /** Righe scartate dell'ultima importazione (solo dati non sensibili), per il report. Si azzera alla chiusura/blocco. */
+  private lastReport: { fileName: string; items: ImportReportItem[] } | null = null;
   private pending: { vault: UnlockedVault; fileBytes: Uint8Array; data: VaultData } | null = null;
   private failures = 0;
   private blockedUntil = 0;
@@ -304,6 +309,7 @@ export class VaultService {
     this.vault = null;
     this.data = null;
     this.pendingImport = null;
+    this.lastReport = null;
     this.stagedBackup = null;
     this.pendingRestore = null;
     this.clearClipboardNow();
@@ -641,30 +647,45 @@ export class VaultService {
     );
     const rejected = [...parsed.rejected];
     const records: CsvRecord[] = [];
-    let duplicates = 0;
+    const duplicateItems: ImportReportItem[] = [];
+    const info = (line: number) => parsed.rejectedRows[line] ?? { name: '', url: '', username: '' };
     for (const r of parsed.records) {
       try {
         // Solo per validare (lunghezze, a capo nei campi, ecc.).
         createEntry({ type: 'login', name: r.name, fields: VaultService.csvFields(r) }, 0);
       } catch (e) {
         rejected.push({ line: r.line, reason: e instanceof Error ? e.message : 'dati non validi' });
+        parsed.rejectedRows[r.line] = { name: r.name, url: r.url, username: r.username };
         continue;
       }
       const key = VaultService.importKey(r.name, r.url, r.username, r.password);
-      if (seen.has(key)) duplicates++;
-      else {
+      if (seen.has(key)) {
+        duplicateItems.push({
+          line: r.line,
+          reason: DUPLICATE_REASON,
+          name: r.name,
+          url: r.url,
+          username: r.username,
+        });
+      } else {
         seen.add(key);
         records.push(r);
       }
     }
     rejected.sort((a, b) => a.line - b.line);
+    const items = [
+      ...rejected.map((x) => ({ line: x.line, reason: x.reason, ...info(x.line) })),
+      ...duplicateItems,
+    ].sort((a, b) => a.line - b.line);
     this.pendingImport = { records, fileName };
+    this.lastReport = items.length > 0 ? { fileName, items } : null;
     return {
       fileName,
       total: parsed.records.length + parsed.rejected.length,
       toImport: records.length,
-      duplicates,
+      duplicates: duplicateItems.length,
       rejected,
+      reportRows: items.length,
     };
   }
 
@@ -745,6 +766,19 @@ export class VaultService {
 
   cancelImport(): void {
     this.pendingImport = null;
+    this.lastReport = null;
+  }
+
+  /** Testo del report delle righe scartate dell'ultima importazione (CSV con ';'). Senza password né note. */
+  importReport(): string {
+    this.requireUnlocked();
+    if (!this.lastReport) {
+      throw new AppError(
+        'INVALID_INPUT',
+        'Non ci sono righe da segnalare per questa importazione.',
+      );
+    }
+    return buildImportReport(this.lastReport.fileName, this.lastReport.items);
   }
 
   // ---------- backup cifrato ----------

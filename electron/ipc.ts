@@ -112,6 +112,13 @@ export function registerIpc(
     service.cancelImport();
     return null;
   });
+  handle('import:saveReport', () =>
+    files.saveCsv(
+      'report-importazione.csv',
+      service.importReport(),
+      'Salva il report degli errori',
+    ),
+  );
   handle('import:template', () => files.saveCsv('modello-importazione.csv', csvTemplate()));
   handle('import:openTemplate', () => files.openTemplate(buildTemplateXlsx()));
   handle('settings:pickBackupDir', () => files.pickFolder(service.getSettings().backupDir));

@@ -27,6 +27,7 @@ const api: VaultApi = {
   applyUrls: (items) => call('vault:applyUrls', items),
   convertToMultiple: (id) => call('vault:convert', id),
   importCsvCancel: () => call('import:cancel'),
+  saveImportReport: () => call('import:saveReport'),
   saveCsvTemplate: () => call('import:template'),
   openCsvTemplate: () => call('import:openTemplate'),
   pickBackupFolder: () => call('settings:pickBackupDir'),

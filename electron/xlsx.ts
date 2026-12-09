@@ -76,10 +76,11 @@ export function xlsxToCsvText(bytes: Uint8Array): string {
     defval: '',
     blankrows: true,
   });
-  return rows
-    .map((r) => {
-      const cells = r.map((c) => String(c ?? ''));
-      return cells.every((c) => c === '') ? '' : cells.map(quote).join(CSV_TEMPLATE_DELIMITER);
-    })
-    .join('\n');
+  // Se il foglio inizia dopo righe vuote, queste si ripristinano: il numero di riga nei report coincide con quello di Excel.
+  const firstRow = XLSX.utils.decode_range(sheet['!ref'] ?? 'A1').s.r;
+  const lines = rows.map((r) => {
+    const cells = r.map((c) => String(c ?? ''));
+    return cells.every((c) => c === '') ? '' : cells.map(quote).join(CSV_TEMPLATE_DELIMITER);
+  });
+  return [...Array<string>(firstRow).fill(''), ...lines].join('\n');
 }

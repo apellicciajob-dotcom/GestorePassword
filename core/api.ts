@@ -69,6 +69,8 @@ export interface ImportPreview {
   toImport: number;
   duplicates: number;
   rejected: { line: number; reason: string }[];
+  /** Righe da correggere nel file di origine (scartate + duplicati): se > 0 c'è un report da scaricare. */
+  reportRows: number;
 }
 
 /** Un campo compilato così come appare nel dettaglio: i sensibili arrivano già mascherati. */
@@ -143,6 +145,8 @@ export interface VaultApi {
   /** Converte un "Accesso a un sito" in "Credenziali multiple" (stessi dati, più campi disponibili). */
   convertToMultiple(id: string): Promise<ApiResult<EntryView>>;
   importCsvCancel(): Promise<ApiResult<null>>;
+  /** Salva (scelta del file nel main) il report delle righe scartate dell'ultima importazione; false se annullato. */
+  saveImportReport(): Promise<ApiResult<boolean>>;
   /** Salva il modello CSV dove sceglie l'utente; false se annullato. */
   saveCsvTemplate(): Promise<ApiResult<boolean>>;
   /** Selettore di cartella per la cartella predefinita dei backup; null se annullato. */

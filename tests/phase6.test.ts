@@ -273,3 +273,49 @@ describe('importazione CSV nel servizio', () => {
     expect(() => svc.previewCsv('x.csv', 'x'.repeat(10_000_001))).toThrow(/grande/);
   });
 });
+
+describe('report delle righe scartate', () => {
+  const CSV =
+    'name,url,username,password,note\nGmail,https://mail.google.com,io@x.it,pw1,\nAmazon,https://www.amazon.it,mario,SEGRETA,nota riservata\nGmail,https://mail.google.com,io@x.it,pw1,\n,,u,pw,\nSenza,,utente,,\n';
+  it('elenca scartate e duplicati con riga, motivo e dati non sensibili: mai password né note', async () => {
+    const { svc } = setup();
+    await svc.beginSetup(PW);
+    await svc.confirmSetup();
+    await svc.addEntry(
+      login('Amazon', 'SEGRETA', { url: 'https://www.amazon.it', username: 'mario' }),
+    );
+    const p = svc.previewCsv('x.csv', CSV);
+    expect(p.reportRows).toBe(4); // 2 duplicati + 2 scartate
+    const report = svc.importReport();
+    const lines = report.split('\r\n');
+    expect(lines.some((l) => l.startsWith('Riga;Motivo;Cosa fare;Nome;URL;Username'))).toBe(true);
+    expect(
+      lines.some((l) => l.startsWith('6;password mancante;') && l.endsWith(';Senza;;utente')),
+    ).toBe(true);
+    expect(lines.some((l) => l.startsWith('5;né nome né URL;'))).toBe(true);
+    expect(lines.filter((l) => /^[34];"già presente/.test(l))).toHaveLength(2);
+    expect(report).not.toMatch(/pw1|SEGRETA|nota riservata/);
+  });
+  it('il report resta disponibile dopo la conferma e sparisce alla chiusura o al blocco', async () => {
+    const { svc } = setup();
+    await svc.beginSetup(PW);
+    await svc.confirmSetup();
+    svc.previewCsv('x.csv', CSV);
+    await svc.confirmImport();
+    expect(svc.importReport()).toContain('password mancante');
+    svc.cancelImport();
+    expect(() => svc.importReport()).toThrow(/Non ci sono righe/);
+    svc.previewCsv('x.csv', CSV);
+    svc.lock();
+    await svc.unlock(PW);
+    expect(() => svc.importReport()).toThrow(/Non ci sono righe/);
+  });
+  it("senza righe scartate non c'è nessun report", async () => {
+    const { svc } = setup();
+    await svc.beginSetup(PW);
+    await svc.confirmSetup();
+    const p = svc.previewCsv('ok.csv', 'name,url,username,password,note\nA,,u,pw,\n');
+    expect(p.reportRows).toBe(0);
+    expect(() => svc.importReport()).toThrow(/Non ci sono righe/);
+  });
+});

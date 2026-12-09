@@ -3,6 +3,7 @@ import type { ImportPreview } from '../../core/api';
 import { CSV_TEMPLATE_EXAMPLE, CSV_TEMPLATE_HEADERS } from '../../core/csv';
 import { api, run } from '../lib/api';
 import DialogHead from './DialogHead';
+import Icon from './Icon';
 
 const COLUMN_HELP: Record<string, string> = {
   Nome: 'Come vuoi chiamare la voce nell’elenco. Se vuoto si usa il sito dell’URL.',
@@ -12,7 +13,7 @@ const COLUMN_HELP: Record<string, string> = {
   Note: 'Testo libero (facoltativo).',
 };
 
-/** Importazione da CSV (Chrome, Edge, Firefox) con anteprima prima di scrivere nel vault. */
+/** Importazione da CSV o Excel (Chrome, Edge, Firefox, o il nostro modello) con anteprima prima di scrivere nel vault. */
 export default function ImportDialog({
   onClose,
   onDone,
@@ -21,6 +22,7 @@ export default function ImportDialog({
   onDone: (message: string) => void;
 }) {
   const [preview, setPreview] = useState<ImportPreview | null>(null);
+  const [imported, setImported] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
@@ -66,14 +68,39 @@ export default function ImportDialog({
     else setError(r.data.message ?? `Apri il file a mano: ${r.data.path}`);
   }
 
+  async function saveReport() {
+    setError('');
+    setInfo('');
+    const r = await run(api.saveImportReport());
+    if (r.error !== undefined) return setError(r.error);
+    if (r.data)
+      setInfo(
+        'Report salvato. Aprilo con Excel: ogni riga dice cosa correggere nel file originale.',
+      );
+  }
+
   async function confirm() {
     setBusy(true);
+    setError('');
+    setInfo('');
     const r = await run(api.importCsvConfirm(type));
     setBusy(false);
     if (r.error !== undefined) return setError(r.error);
+    setImported(r.data.imported);
     onDone(`Importate ${r.data.imported} voci.`);
-    onClose();
   }
+
+  const reportButton = (label: string) =>
+    preview &&
+    preview.reportRows > 0 && (
+      <button
+        className="btn"
+        onClick={saveReport}
+        data-tip="Salva un file con il numero di ogni riga non importata, il motivo e cosa correggere. Non contiene password né note."
+      >
+        <Icon name="copy" size={16} /> {label}
+      </button>
+    );
 
   return (
     <div
@@ -89,24 +116,68 @@ export default function ImportDialog({
       >
         <DialogHead
           id="import-title"
-          title="Importa da CSV o Excel"
+          title={imported === null ? 'Importa da CSV o Excel' : 'Importazione completata'}
           onClose={close}
           disabled={busy}
         />
-        {!preview ? (
+        {imported !== null && preview ? (
           <>
-            <p>
-              Scegli il file esportato da Chrome, Edge o Firefox, oppure il modello compilato (CSV o
-              Excel .xlsx). Prima di importare vedrai un riepilogo: nulla viene salvato finché non
-              confermi.
+            <p className="import-result">
+              <strong>{imported}</strong> {imported === 1 ? 'voce importata' : 'voci importate'} nel
+              vault.
             </p>
-            <p className="muted small-text">
-              Il file contiene le password in chiaro: dopo l&apos;importazione eliminalo (anche dal
-              Cestino) e, se possibile, svuota il cestino di Windows. Su un SSD l&apos;eliminazione
-              non è sicura al 100%.
-            </p>
-            <section className="template-box" aria-label="Com’è fatto il modello">
-              <h3>Com’è fatto il modello</h3>
+            {preview.reportRows > 0 ? (
+              <div className="notice">
+                <strong>{preview.reportRows}</strong>{' '}
+                {preview.reportRows === 1
+                  ? 'riga non è stata importata'
+                  : 'righe non sono state importate'}{' '}
+                ({preview.rejected.length} da correggere, {preview.duplicates} già presenti).
+                Scarica il report per sapere quali sono e perché, poi correggi il file originale e
+                importalo di nuovo.
+              </div>
+            ) : (
+              <p className="muted">Nessuna riga scartata.</p>
+            )}
+            {error && <p className="error">{error}</p>}
+            {info && <p className="muted">{info}</p>}
+            <div className="row end">
+              {reportButton('Scarica il report degli errori')}
+              <button className="btn primary" onClick={close}>
+                Chiudi
+              </button>
+            </div>
+          </>
+        ) : !preview ? (
+          <>
+            <section className="import-main" aria-label="Importa il tuo file">
+              <h3>Importa il tuo file</h3>
+              <p className="muted">
+                Scegli il file esportato da Chrome, Edge o Firefox, oppure il modello compilato (CSV
+                o Excel .xlsx). Prima di importare vedrai un riepilogo: nulla viene salvato finché
+                non confermi.
+              </p>
+              <button
+                className="btn primary big"
+                onClick={pick}
+                disabled={busy}
+                data-tip="Sceglie il file CSV o Excel da importare. Vedrai un riepilogo prima che venga salvato qualcosa."
+              >
+                <Icon name="plus" size={20} /> Scegli file…
+              </button>
+              <p className="muted small-text">
+                Il file contiene le password in chiaro: dopo l&apos;importazione eliminalo (anche
+                dal Cestino) e, se possibile, svuota il cestino di Windows. Su un SSD
+                l&apos;eliminazione non è sicura al 100%.
+              </p>
+            </section>
+            {error && <p className="error">{error}</p>}
+            {info && <p className="muted">{info}</p>}
+            <section
+              className="template-box"
+              aria-label="Non hai ancora un file? Scarica il modello"
+            >
+              <h3>Non hai ancora un file? Scarica il modello</h3>
               <p className="muted small-text">
                 Una riga per ogni voce, sotto l’intestazione. Apri il file con Excel o il Blocco
                 note.
@@ -146,7 +217,7 @@ export default function ImportDialog({
               </ul>
               <div className="template-actions">
                 <button
-                  className="btn primary"
+                  className="btn"
                   onClick={openTemplate}
                   data-tip="Apre subito il modello come file Excel (.xlsx), con le colonne già separate, senza scegliere dove salvarlo. Il file temporaneo si cancella alla chiusura dell’app."
                 >
@@ -161,21 +232,6 @@ export default function ImportDialog({
                 </button>
               </div>
             </section>
-            {error && <p className="error">{error}</p>}
-            {info && <p className="muted">{info}</p>}
-            <div className="row end">
-              <button className="btn ghost" onClick={close}>
-                Chiudi
-              </button>
-              <button
-                className="btn primary"
-                onClick={pick}
-                disabled={busy}
-                data-tip="Sceglie il file CSV da importare. Vedrai un riepilogo prima che venga salvato qualcosa."
-              >
-                Scegli file…
-              </button>
-            </div>
           </>
         ) : (
           <>
@@ -197,6 +253,12 @@ export default function ImportDialog({
                   </li>
                 ))}
               </ul>
+            )}
+            {preview.reportRows > 0 && (
+              <p className="muted small-text">
+                Il numero di riga è quello del file (in Excel, il numero a sinistra). Scarica il
+                report per avere l&apos;elenco completo con cosa correggere.
+              </p>
             )}
             <fieldset className="radio-row">
               <legend className="label-like">Importa come</legend>
@@ -220,7 +282,9 @@ export default function ImportDialog({
               </label>
             </fieldset>
             {error && <p className="error">{error}</p>}
+            {info && <p className="muted">{info}</p>}
             <div className="row end">
+              {reportButton('Scarica il report degli errori')}
               <button className="btn ghost" onClick={close} disabled={busy}>
                 Annulla
               </button>

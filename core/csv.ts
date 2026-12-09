@@ -17,7 +17,7 @@ export function parseCsv(input: string): CsvRow[] {
   let text = input.replace(new RegExp(`^${BOM}+`), '');
   text = text.replace(/\r\n?/g, '\n');
   // Il separatore si sceglie sull'intestazione: le righe di commento iniziali (# ...) non contano.
-  const firstLine = text.split('\n').find((l) => !/^"?#/.test(l)) ?? '';
+  const firstLine = text.split('\n').find((l) => l.trim() !== '' && !/^"?#/.test(l)) ?? '';
   const delimiter = ([',', ';', '\t'] as const)
     .map((d) => ({ d, n: countOutsideQuotes(firstLine, d) }))
     .sort((a, b) => b.n - a.n)[0]!.d;
@@ -106,9 +106,17 @@ export interface CsvReject {
   line: number;
   reason: string;
 }
+/** Dati NON sensibili di una riga scartata (mai password né note): servono al report degli errori. */
+export interface CsvRowInfo {
+  name: string;
+  url: string;
+  username: string;
+}
 export interface CsvParseResult {
   records: CsvRecord[];
   rejected: CsvReject[];
+  /** Per ogni riga scartata (chiave = numero di riga), nome, URL e username letti dal file. */
+  rejectedRows: Record<number, CsvRowInfo>;
   /** Presente se il file non è nel formato atteso (nessuna riga importabile). */
   formatError?: string;
 }
@@ -172,7 +180,9 @@ export function readPasswordCsv(text: string): CsvParseResult {
   let skip = 0;
   while (all[skip]?.cells[0]?.startsWith('#')) skip++;
   const rows = all.slice(skip);
-  if (rows.length === 0) return { records: [], rejected: [], formatError: 'Il file è vuoto.' };
+  if (rows.length === 0) {
+    return { records: [], rejected: [], rejectedRows: {}, formatError: 'Il file è vuoto.' };
+  }
   const header = rows[0]!.cells.map(fold);
   const col = (k: keyof typeof ALIASES) => header.findIndex((h) => ALIASES[k].includes(h));
   const idx = {
@@ -187,17 +197,20 @@ export function readPasswordCsv(text: string): CsvParseResult {
     return {
       records: [],
       rejected: [],
+      rejectedRows: {},
       formatError:
         'Colonna "Password" non trovata. Il file deve avere un\'intestazione (es. Nome, URL, Username, Password, Note): scarica il modello per vedere il formato.',
     };
   }
   const records: CsvRecord[] = [];
   const rejected: CsvReject[] = [];
+  const rejectedRows: Record<number, CsvRowInfo> = {};
   for (const row of rows.slice(1)) {
     const get = (i: number) => (i >= 0 ? (row.cells[i] ?? '') : '');
     const url = get(idx.url).trim();
     const password = get(idx.password);
     let name = get(idx.name).trim();
+    rejectedRows[row.line] = { name, url, username: get(idx.username).trim() };
     if (name.toUpperCase().startsWith(TEMPLATE_EXAMPLE_PREFIX)) {
       rejected.push({ line: row.line, reason: 'riga di esempio del modello' });
       continue;
@@ -218,5 +231,10 @@ export function readPasswordCsv(text: string): CsvParseResult {
       });
     }
   }
-  return { records, rejected };
+  // Le informazioni servono solo per le righe scartate.
+  const rejectedLines = new Set(rejected.map((r) => r.line));
+  for (const line of Object.keys(rejectedRows).map(Number)) {
+    if (!rejectedLines.has(line)) delete rejectedRows[line];
+  }
+  return { records, rejected, rejectedRows };
 }
