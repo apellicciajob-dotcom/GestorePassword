@@ -19,6 +19,7 @@ import GeneratorPanel from '../components/GeneratorPanel';
 import AuditDialog from '../components/AuditDialog';
 import BackupExportDialog from '../components/BackupExportDialog';
 import DataDialog, { type DataAction } from '../components/DataDialog';
+import CsvExportDialog from '../components/CsvExportDialog';
 import ImportDialog from '../components/ImportDialog';
 import RestoreDialog from '../components/RestoreDialog';
 import MissingUrlDialog from '../components/MissingUrlDialog';
@@ -551,6 +552,9 @@ export default function VaultScreen({
       )}
       {dataAction === 'export' && (
         <BackupExportDialog onClose={() => setDataAction(null)} onDone={setToast} />
+      )}
+      {dataAction === 'exportCsv' && (
+        <CsvExportDialog onClose={() => setDataAction(null)} onDone={setToast} />
       )}
       {dataAction === 'restore' && (
         <RestoreDialog

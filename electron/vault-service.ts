@@ -21,6 +21,7 @@ import {
   purgeExpiredTrash,
   readPasswordCsv,
   buildImportReport,
+  buildPlainCsv,
   DUPLICATE_REASON,
   type ImportReportItem,
   type CsvRecord,
@@ -819,6 +820,17 @@ export class VaultService {
       kdfN: this.o.kdfN,
     });
     return { bytes, entries: data.entries.length };
+  }
+
+  /**
+   * Esportazione IN CHIARO delle voci attive (non del cestino) in CSV. Richiede di nuovo la master password,
+   * con la stessa protezione contro i tentativi dello sblocco. Il testo non viene mai conservato qui.
+   */
+  async exportPlainCsv(password: string): Promise<{ text: string; count: number }> {
+    const { data } = this.requireUnlocked();
+    await this.verifyCurrentPassword(password);
+    const active = data.entries.filter((e) => !isTrashed(e));
+    return { text: buildPlainCsv(active), count: active.length };
   }
 
   /** Memorizza il file scelto; la password si chiede dopo. */

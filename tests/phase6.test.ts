@@ -319,3 +319,23 @@ describe('report delle righe scartate', () => {
     expect(() => svc.importReport()).toThrow(/Non ci sono righe/);
   });
 });
+
+describe('esportazione CSV in chiaro', () => {
+  it('colonne standard con ";", solo voci attive; password sbagliata rifiutata', async () => {
+    const { svc } = setup();
+    await svc.beginSetup(PW);
+    await svc.confirmSetup();
+    await svc.addEntry(login('Amazon', 'pw;uno', { url: 'https://amazon.it', username: 'mario' }));
+    const gone = await svc.addEntry(login('Vecchio', 'pwvecchia'));
+    await svc.deleteEntry(gone.id);
+    await expect(svc.exportPlainCsv('sbagliata-sbagliata')).rejects.toThrow();
+    const { text, count } = await svc.exportPlainCsv(PW);
+    expect(count).toBe(1);
+    const lines = text.split('\r\n');
+    expect(lines[0]!.replace(String.fromCharCode(0xfeff), '')).toBe(
+      'Nome;URL;Username;Password;Note',
+    );
+    expect(lines[1]).toBe('Amazon;https://amazon.it;mario;"pw;uno";');
+    expect(text).not.toContain('pwvecchia');
+  });
+});

@@ -131,6 +131,15 @@ export function registerIpc(
     );
     return { saved: location !== null, location: location ?? undefined, entries };
   });
+  handle('export:plainCsv', async (password: unknown) => {
+    const { text, count } = await service.exportPlainCsv(str(password, 'Password', 1000));
+    const saved = await files.saveCsv(
+      'password-in-chiaro.csv',
+      text,
+      'Salva il CSV delle password IN CHIARO',
+    );
+    return { saved, count };
+  });
   handle('backup:pick', async () => {
     const f = await files.pickBackup();
     if (!f) return null;

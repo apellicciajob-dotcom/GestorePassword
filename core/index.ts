@@ -13,6 +13,8 @@ export * from './audit';
 export * from './passphrase';
 export { WORDLIST_IT } from './wordlist-it';
 export * from './csv';
+export * from './csv-cell';
+export * from './export-csv';
 export * from './import-report';
 export * from './strength';
 export * from './generator';

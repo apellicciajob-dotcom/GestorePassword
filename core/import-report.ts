@@ -3,6 +3,8 @@
  * non sensibili della riga (nome, URL, username). MAI password né note. Puro: nessun I/O.
  */
 
+import { CSV_BOM, CSV_DELIMITER, csvCell } from './csv-cell';
+
 export interface ImportReportItem {
   /** Numero di riga nel file (per Excel: numero di riga del foglio). */
   line: number;
@@ -25,16 +27,6 @@ export function adviceFor(reason: string): string {
   return 'Controlla i dati di questa riga (lunghezza dei campi, a capo, caratteri strani).';
 }
 
-const BOM = String.fromCharCode(0xfeff);
-const DELIMITER = ';';
-
-/** Chiude le celle tra virgolette se serve e neutralizza le formule (=, +, -, @) che Excel eseguirebbe. */
-function cell(value: string): string {
-  let v = value;
-  if (/^[=+\-@\t\r]/.test(v)) v = `'${v}`;
-  return /[";,\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
-}
-
 export const IMPORT_REPORT_HEADERS = [
   'Riga',
   'Motivo',
@@ -46,13 +38,13 @@ export const IMPORT_REPORT_HEADERS = [
 
 export function buildImportReport(fileName: string, items: readonly ImportReportItem[]): string {
   const lines = [
-    cell(`# Report dell'importazione di "${fileName}". Le password e le note non sono incluse.`),
-    IMPORT_REPORT_HEADERS.join(DELIMITER),
+    csvCell(`# Report dell'importazione di "${fileName}". Le password e le note non sono incluse.`),
+    IMPORT_REPORT_HEADERS.join(CSV_DELIMITER),
     ...items.map((i) =>
       [String(i.line), i.reason, adviceFor(i.reason), i.name, i.url, i.username]
-        .map(cell)
-        .join(DELIMITER),
+        .map(csvCell)
+        .join(CSV_DELIMITER),
     ),
   ];
-  return `${BOM}${lines.join('\r\n')}\r\n`;
+  return `${CSV_BOM}${lines.join('\r\n')}\r\n`;
 }

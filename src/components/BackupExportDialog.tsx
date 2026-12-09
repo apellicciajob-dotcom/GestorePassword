@@ -14,6 +14,17 @@ export default function BackupExportDialog({
   const [pw, setPw] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [folder, setFolder] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void run(api.getSettings()).then((r) => {
+      if (!cancelled && r.error === undefined) setFolder(r.data.backupDir);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !busy && onClose();
@@ -56,6 +67,18 @@ export default function BackupExportDialog({
           Il file è cifrato con la tua master password e contiene tutte le voci (cestino compreso).
           Dopo aver confermato scegli tu la cartella: anche un disco di rete o il NAS.
         </p>
+        {folder !== null && (
+          <p className="notice">
+            La finestra di salvataggio si aprirà in:{' '}
+            <strong>{folder === '' ? 'Download di Windows' : folder}</strong>
+            {folder === '' && (
+              <span className="muted small-text">
+                {' '}
+                (puoi scegliere una cartella predefinita da Impostazioni)
+              </span>
+            )}
+          </p>
+        )}
         <PasswordField
           id="bk-pw"
           label="Reinserisci la master password"

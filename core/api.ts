@@ -149,6 +149,8 @@ export interface VaultApi {
   saveImportReport(): Promise<ApiResult<boolean>>;
   /** Salva il modello CSV dove sceglie l'utente; false se annullato. */
   saveCsvTemplate(): Promise<ApiResult<boolean>>;
+  /** Chiede la master password e salva (file scelto nel main) tutte le voci attive in CSV IN CHIARO. */
+  exportPlainCsv(password: string): Promise<ApiResult<{ saved: boolean; count: number }>>;
   /** Selettore di cartella per la cartella predefinita dei backup; null se annullato. */
   pickBackupFolder(): Promise<ApiResult<string | null>>;
   /** Apre il modello Excel (.xlsx) con il programma predefinito (file temporaneo, cancellato alla chiusura). */
