@@ -21,6 +21,8 @@ export interface EntrySummary {
   searchText: string;
   /** Icona/categoria scelta (assente = icona del tipo). */
   icon?: string;
+  /** Il tipo ha un campo URL e la voce non lo ha compilato. */
+  missingUrl: boolean;
   /** Scadenza AAAA-MM-GG, se il tipo la prevede e la voce la riporta. */
   expiresAt?: string;
   updatedAt: number;
@@ -110,7 +112,13 @@ export interface VaultApi {
   emptyTrash(): Promise<ApiResult<{ removed: number }>>;
   /** Apre il selettore file (nel main), legge il CSV e restituisce un'anteprima; null se annullato. */
   importCsvPick(): Promise<ApiResult<ImportPreview | null>>;
-  importCsvConfirm(): Promise<ApiResult<{ imported: number }>>;
+  importCsvConfirm(
+    type?: 'login' | 'credenziali_multiple',
+  ): Promise<ApiResult<{ imported: number }>>;
+  /** Imposta l'URL su voci che non ce l'hanno (non sovrascrive mai un URL esistente). */
+  applyUrls(items: { id: string; url: string }[]): Promise<ApiResult<{ applied: number }>>;
+  /** Converte un "Accesso a un sito" in "Credenziali multiple" (stessi dati, più campi disponibili). */
+  convertToMultiple(id: string): Promise<ApiResult<EntryView>>;
   importCsvCancel(): Promise<ApiResult<null>>;
   /** Salva il modello CSV dove sceglie l'utente; false se annullato. */
   saveCsvTemplate(): Promise<ApiResult<boolean>>;

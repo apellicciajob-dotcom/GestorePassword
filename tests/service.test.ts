@@ -210,6 +210,7 @@ describe('VaultService: voci', () => {
       'expiresAt',
       'icon',
       'id',
+      'missingUrl',
       'name',
       'searchText',
       'subtitle',

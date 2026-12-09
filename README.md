@@ -122,6 +122,13 @@ mascheramento, copia, ricerca e scadenze lo leggono da lì. Aggiungere un tipo s
 - **Icone:** 14 categorie disegnate nell'app, nessuna immagine da internet. Senza icona si usa l'iniziale.
 - **Scadenze:** i tipi con data di scadenza (chiave API, PIN, credenziali multiple) mostrano un avviso all'apertura per
   le voci scadute o in scadenza entro N giorni (predefinito 30, da 1 a 365 nelle Impostazioni).
+- **Voci senza URL:** un avviso ("Ci sono X siti senza URL") apre un pannello. Per i nomi che coincidono con l'elenco
+  locale (nome esatto, alias, o nome che inizia con il sito come "Gmail personale") propone l'URL: le proposte sono
+  preselezionate ma vanno controllate, e un URL già presente non viene mai sovrascritto. Per gli altri si può aprire la
+  voce o cercare il sito sul web.
+- **Tipo e conversione:** nell'anteprima dell'importazione si sceglie "Accesso a un sito" oppure "Credenziali multiple".
+  Dal dettaglio di un accesso, "Converti in Credenziali multiple" mantiene i dati e apre la modifica per aggiungere PIN e
+  codici. La conversione è a senso unico (non c'è il ritorno).
 - **Importa da CSV:** legge i file di Chrome, Edge e Firefox (e il modello dell'app), mostra un'anteprima con righe
   importabili, duplicati e righe scartate (con numero di riga e motivo, senza mostrare password) e scrive solo dopo la
   conferma. Il file viene letto dal processo principale (massimo 10 MB). "Scarica modello CSV" salva un file con le

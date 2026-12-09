@@ -733,3 +733,42 @@ input[type='checkbox'] {
 .dialog.wide {
   width: min(560px, 92vw);
 }
+.murl-list {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  max-height: 50vh;
+  overflow: auto;
+}
+.murl-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.murl-list .entry-text {
+  flex: 1;
+  min-width: 0;
+}
+.murl-nobox {
+  width: 13px;
+  display: inline-block;
+}
+.radio-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.radio-row label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.murl-list input[type='checkbox'],
+.radio-row input[type='radio'] {
+  width: auto;
+  flex: none;
+  margin: 0;
+}

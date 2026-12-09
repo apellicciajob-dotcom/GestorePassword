@@ -168,3 +168,18 @@ export function guessUrl(name: string): string {
 export function looksLikeUrl(text: string): boolean {
   return /^(https?:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(text.trim());
 }
+
+/**
+ * Corrispondenza PRUDENTE per la correzione automatica degli URL mancanti: solo se il nome coincide con
+ * un nome/alias dell'elenco, oppure inizia con esso come parola intera ("Gmail personale" -> Gmail).
+ * Niente corrispondenze "contiene": meglio nessuna proposta che un sito sbagliato.
+ */
+export function matchSite(name: string): SiteSuggestion | null {
+  const n = fold(name);
+  if (n.length < 3) return null;
+  for (const e of INDEX) if (e.keys.includes(n)) return e.site;
+  for (const e of INDEX) {
+    if (e.keys.some((k) => k.length >= 4 && n.startsWith(`${k} `))) return e.site;
+  }
+  return null;
+}

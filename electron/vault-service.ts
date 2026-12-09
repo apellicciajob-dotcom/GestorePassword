@@ -9,6 +9,7 @@ import {
   createEntry,
   fold,
   isTrashed,
+  normalizeInput,
   purgeExpiredTrash,
   readPasswordCsv,
   type CsvRecord,
@@ -355,6 +356,7 @@ export class VaultService {
       icon: e.icon,
       subtitle: entrySubtitle(e),
       searchText: entrySearchText(e),
+      missingUrl: typeDef(e.type).fields.some((f) => f.key === 'url') && !e.fields.url,
       expiresAt: entryExpiry(e),
       updatedAt: e.updatedAt,
     };
@@ -564,19 +566,79 @@ export class VaultService {
     };
   }
 
-  async confirmImport(): Promise<number> {
+  async confirmImport(type: 'login' | 'credenziali_multiple' = 'login'): Promise<number> {
+    if (type !== 'login' && type !== 'credenziali_multiple') {
+      throw new AppError('INVALID_INPUT', 'Tipo di importazione non valido.');
+    }
     const { data } = this.requireUnlocked();
     const pending = this.pendingImport;
     if (!pending) throw new AppError('INVALID_INPUT', 'Nessuna importazione in corso.');
     const now = this.now();
     const created = pending.records.map((r) =>
-      createEntry({ type: 'login', name: r.name, fields: VaultService.csvFields(r) }, now, {
+      createEntry({ type, name: r.name, fields: VaultService.csvFields(r) }, now, {
         passwordChangedAt: r.passwordChangedAt,
       }),
     );
     await this.commit({ ...data, entries: [...data.entries, ...created] });
     this.pendingImport = null;
     return created.length;
+  }
+
+  /** Imposta l'URL su voci che non ce l'hanno. Un URL già presente non viene mai sovrascritto. */
+  async applyUrls(items: { id: string; url: string }[]): Promise<number> {
+    const { data } = this.requireUnlocked();
+    if (!Array.isArray(items) || items.length > 5000)
+      throw new AppError('INVALID_INPUT', 'Elenco non valido.');
+    const wanted = new Map<string, string>();
+    for (const it of items) {
+      if (
+        !it ||
+        typeof it.id !== 'string' ||
+        typeof it.url !== 'string' ||
+        !/^https?:\/\/\S+$/i.test(it.url.trim())
+      ) {
+        throw new AppError('INVALID_INPUT', 'URL non valido.');
+      }
+      wanted.set(it.id, it.url.trim());
+    }
+    let applied = 0;
+    const entries = data.entries.map((e) => {
+      const url = wanted.get(e.id);
+      if (
+        url === undefined ||
+        isTrashed(e) ||
+        e.fields.url ||
+        !typeDef(e.type).fields.some((f) => f.key === 'url')
+      ) {
+        return e;
+      }
+      const next = updatedEntry(
+        e,
+        { type: e.type, name: e.name, icon: e.icon, fields: { ...e.fields, url } },
+        this.now(),
+      );
+      applied++;
+      return { ...next, updatedAt: e.updatedAt }; // correggere un URL non conta come modifica dei dati
+    });
+    if (applied > 0) await this.commit({ ...data, entries });
+    return applied;
+  }
+
+  /** "Accesso a un sito" -> "Credenziali multiple": stessi dati, in più i campi per PIN e codici. */
+  async convertToMultiple(id: string): Promise<EntryView> {
+    const { data } = this.requireUnlocked();
+    const old = this.find(id);
+    if (old.type !== 'login')
+      throw new AppError('INVALID_INPUT', 'Si possono convertire solo gli accessi a un sito.');
+    const n = normalizeInput({
+      type: 'credenziali_multiple',
+      name: old.name,
+      icon: old.icon,
+      fields: old.fields,
+    });
+    const entry: VaultEntry = { ...old, type: n.type, fields: n.fields, updatedAt: this.now() };
+    await this.commit({ ...data, entries: data.entries.map((e) => (e.id === id ? entry : e)) });
+    return VaultService.view(entry);
   }
 
   cancelImport(): void {

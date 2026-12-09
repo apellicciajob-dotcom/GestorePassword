@@ -16,6 +16,7 @@ import EntryForm from '../components/EntryForm';
 import EntryList from '../components/EntryList';
 import GeneratorPanel from '../components/GeneratorPanel';
 import ImportDialog from '../components/ImportDialog';
+import MissingUrlDialog from '../components/MissingUrlDialog';
 import TrashList from '../components/TrashList';
 import SecondFactorBadge from '../components/SecondFactorBadge';
 import SettingsDialog from '../components/SettingsDialog';
@@ -54,6 +55,8 @@ export default function VaultScreen({
   const [showTrash, setShowTrash] = useState(false);
   const [warnDays, setWarnDays] = useState(30);
   const [bannerHidden, setBannerHidden] = useState(false);
+  const [urlBannerHidden, setUrlBannerHidden] = useState(false);
+  const [urlDialogOpen, setUrlDialogOpen] = useState(false);
   const [suggested, setSuggested] = useState<{ value: string; id: number }>({ value: '', id: 0 });
 
   const refresh = useCallback(async () => {
@@ -149,6 +152,21 @@ export default function VaultScreen({
     );
   }
 
+  const missingUrl = useMemo(() => entries.filter((e) => e.missingUrl), [entries]);
+
+  async function convert() {
+    if (mode.kind !== 'view') return;
+    const r = await run(api.convertToMultiple(mode.entry.id));
+    if (r.error !== undefined) return setToast(r.error);
+    await refresh();
+    setToast('Convertita in Credenziali multiple: ora puoi aggiungere PIN e codici.');
+    const full = await run(api.getEntryForEdit(r.data.id));
+    if (full.error === undefined) {
+      setFormError('');
+      setMode({ kind: 'edit', entry: full.data });
+    }
+  }
+
   // Promemoria: voci scadute o in scadenza entro N giorni (calcolo sulla data locale).
   const reminders = useMemo(() => {
     const today = localIsoDate(new Date());
@@ -202,6 +220,20 @@ export default function VaultScreen({
           Blocca ora
         </button>
       </header>
+      {missingUrl.length > 0 && !urlBannerHidden && (
+        <div className="banner" role="status">
+          <div className="grow">
+            Ci sono <strong>{missingUrl.length}</strong> {missingUrl.length === 1 ? 'sito' : 'siti'}{' '}
+            senza URL.{' '}
+            <button className="link" onClick={() => setUrlDialogOpen(true)}>
+              Risolvi…
+            </button>
+          </div>
+          <button className="link btn small ghost" onClick={() => setUrlBannerHidden(true)}>
+            Nascondi
+          </button>
+        </div>
+      )}
       {reminders.length > 0 && !bannerHidden && (
         <div className="banner" role="status">
           <div className="grow">
@@ -300,6 +332,7 @@ export default function VaultScreen({
               onEdit={startEdit}
               onDelete={remove}
               onError={setToast}
+              onConvert={convert}
             />
           )}
           {mode.kind === 'pick' && (
@@ -369,11 +402,29 @@ export default function VaultScreen({
           onSaved={setToast}
         />
       )}
+      {urlDialogOpen && (
+        <MissingUrlDialog
+          entries={missingUrl}
+          onClose={() => setUrlDialogOpen(false)}
+          onError={setToast}
+          onOpen={(id) => {
+            setUrlDialogOpen(false);
+            setShowTrash(false);
+            void select(id);
+          }}
+          onApplied={(n) => {
+            setUrlDialogOpen(false);
+            setToast(`URL aggiunto a ${n} ${n === 1 ? 'voce' : 'voci'}.`);
+            void refresh();
+          }}
+        />
+      )}
       {importOpen && (
         <ImportDialog
           onClose={() => setImportOpen(false)}
           onDone={(m) => {
             setToast(m);
+            setUrlBannerHidden(false);
             void refresh();
           }}
         />

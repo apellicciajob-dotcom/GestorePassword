@@ -98,7 +98,15 @@ export function registerIpc(
     const f = await files.pickCsv();
     return f ? service.previewCsv(f.name, f.text) : null;
   });
-  handle('import:confirm', async () => ({ imported: await service.confirmImport() }));
+  handle('import:confirm', async (type: unknown) => ({
+    imported: await service.confirmImport(
+      type === undefined ? 'login' : (str(type, 'Tipo', 40) as 'login'),
+    ),
+  }));
+  handle('vault:applyUrls', async (items: unknown) => ({
+    applied: await service.applyUrls(items as { id: string; url: string }[]),
+  }));
+  handle('vault:convert', (id: unknown) => service.convertToMultiple(str(id, 'Id', 100)));
   handle('import:cancel', () => {
     service.cancelImport();
     return null;

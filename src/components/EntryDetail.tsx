@@ -79,12 +79,14 @@ export default function EntryDetail({
   onEdit,
   onDelete,
   onError,
+  onConvert,
 }: {
   entry: EntryView;
   onCopy: (key: string, label: string) => void;
   onEdit: () => void;
   onDelete: () => void;
   onError: (m: string) => void;
+  onConvert: () => void;
 }) {
   const def = typeDef(entry.type);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -132,6 +134,15 @@ export default function EntryDetail({
           </>
         ) : (
           <>
+            {entry.type === 'login' && (
+              <button
+                className="btn ghost"
+                onClick={onConvert}
+                title="Aggiungi PIN, codice utente e codice seriale"
+              >
+                Converti in Credenziali multiple
+              </button>
+            )}
             <button className="btn ghost danger-text" onClick={() => setConfirmDelete(true)}>
               Elimina
             </button>

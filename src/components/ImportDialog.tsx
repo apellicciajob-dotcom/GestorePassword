@@ -14,6 +14,7 @@ export default function ImportDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
+  const [type, setType] = useState<'login' | 'credenziali_multiple'>('login');
 
   const close = () => {
     void api.importCsvCancel();
@@ -45,7 +46,7 @@ export default function ImportDialog({
 
   async function confirm() {
     setBusy(true);
-    const r = await run(api.importCsvConfirm());
+    const r = await run(api.importCsvConfirm(type));
     setBusy(false);
     if (r.error !== undefined) return setError(r.error);
     onDone(`Importate ${r.data.imported} voci.`);
@@ -112,6 +113,27 @@ export default function ImportDialog({
                 ))}
               </ul>
             )}
+            <fieldset className="radio-row">
+              <legend className="label-like">Importa come</legend>
+              <label>
+                <input
+                  type="radio"
+                  name="imp-type"
+                  checked={type === 'login'}
+                  onChange={() => setType('login')}
+                />
+                Accesso a un sito
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  name="imp-type"
+                  checked={type === 'credenziali_multiple'}
+                  onChange={() => setType('credenziali_multiple')}
+                />
+                Credenziali multiple (PIN e codici si aggiungono dopo)
+              </label>
+            </fieldset>
             {error && <p className="error">{error}</p>}
             <div className="row end">
               <button className="btn ghost" onClick={close} disabled={busy}>
