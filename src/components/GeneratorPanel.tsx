@@ -8,6 +8,7 @@ import {
   type GeneratorOptions,
 } from '../../core/generator';
 import { api, run } from '../lib/api';
+import PassphraseGenerator from './PassphraseGenerator';
 import StrengthMeter from './StrengthMeter';
 
 const STORAGE_KEY = 'vp.generator.options'; // preferenze non sensibili (mai le password)
@@ -58,6 +59,7 @@ export default function GeneratorPanel({
 }) {
   const [options, setOptions] = useState<GeneratorOptions>(loadOptions);
   const [password, setPassword] = useState(() => generatePassword(options));
+  const [mode, setMode] = useState<'password' | 'passphrase'>('password');
 
   function change(patch: Partial<GeneratorOptions>) {
     const next = { ...options, ...patch };
@@ -103,67 +105,86 @@ export default function GeneratorPanel({
         </button>
       </div>
 
-      <code className="generated selectable" data-testid="generated">
-        <Colored text={password} />
-      </code>
-      <StrengthMeter password={password} bits={generatorEntropyBits(options)} />
-
-      <div className="row">
-        <button className="btn primary" onClick={() => setPassword(generatePassword(options))}>
-          Genera
-        </button>
-        <button className="btn" onClick={copy}>
-          Copia
-        </button>
-        <button
-          className="btn"
-          onClick={() => onUse(password)}
-          disabled={!canUse}
-          title={canUse ? undefined : 'Apri una voce in modifica per usarla'}
-        >
-          Usa questa
-        </button>
+      <div className="type-filter tabs" role="tablist" aria-label="Tipo di generatore">
+        {(['password', 'passphrase'] as const).map((m) => (
+          <button
+            key={m}
+            role="tab"
+            aria-selected={mode === m}
+            className={`chip ${mode === m ? 'on' : ''}`}
+            onClick={() => setMode(m)}
+          >
+            {m === 'password' ? 'Password casuale' : 'Passphrase'}
+          </button>
+        ))}
       </div>
+      {mode === 'passphrase' ? (
+        <PassphraseGenerator canUse={canUse} onUse={onUse} onNotify={onNotify} />
+      ) : (
+        <>
+          <code className="generated selectable" data-testid="generated">
+            <Colored text={password} />
+          </code>
+          <StrengthMeter password={password} bits={generatorEntropyBits(options)} />
 
-      <div className="field">
-        <label htmlFor="g-len">
-          Lunghezza: <strong>{options.length}</strong>
-        </label>
-        <div className="input-group">
-          <input
-            id="g-len"
-            type="range"
-            min={MIN_LENGTH}
-            max={MAX_LENGTH}
-            value={options.length}
-            onChange={(e) => change({ length: Number(e.target.value) })}
-          />
-          <input
-            className="num"
-            type="number"
-            min={MIN_LENGTH}
-            max={MAX_LENGTH}
-            value={options.length}
-            aria-label="Lunghezza (numero)"
-            onChange={(e) => {
-              const n = Math.round(Number(e.target.value));
-              if (n >= MIN_LENGTH && n <= MAX_LENGTH) change({ length: n });
-            }}
-          />
-        </div>
-      </div>
-      {toggle('upper', 'Maiuscole (A-Z)')}
-      {toggle('lower', 'Minuscole (a-z)')}
-      {toggle('digits', 'Numeri (0-9)')}
-      {toggle('symbols', 'Simboli (!@#$…)')}
-      <label className="check compact">
-        <input
-          type="checkbox"
-          checked={options.excludeAmbiguous}
-          onChange={(e) => change({ excludeAmbiguous: e.target.checked })}
-        />
-        Escludi caratteri ambigui (I l 1 | O 0 o)
-      </label>
+          <div className="row">
+            <button className="btn primary" onClick={() => setPassword(generatePassword(options))}>
+              Genera
+            </button>
+            <button className="btn" onClick={copy}>
+              Copia
+            </button>
+            <button
+              className="btn"
+              onClick={() => onUse(password)}
+              disabled={!canUse}
+              title={canUse ? undefined : 'Apri una voce in modifica per usarla'}
+            >
+              Usa questa
+            </button>
+          </div>
+
+          <div className="field">
+            <label htmlFor="g-len">
+              Lunghezza: <strong>{options.length}</strong>
+            </label>
+            <div className="input-group">
+              <input
+                id="g-len"
+                type="range"
+                min={MIN_LENGTH}
+                max={MAX_LENGTH}
+                value={options.length}
+                onChange={(e) => change({ length: Number(e.target.value) })}
+              />
+              <input
+                className="num"
+                type="number"
+                min={MIN_LENGTH}
+                max={MAX_LENGTH}
+                value={options.length}
+                aria-label="Lunghezza (numero)"
+                onChange={(e) => {
+                  const n = Math.round(Number(e.target.value));
+                  if (n >= MIN_LENGTH && n <= MAX_LENGTH) change({ length: n });
+                }}
+              />
+            </div>
+          </div>
+          {toggle('upper', 'Maiuscole (A-Z)')}
+          {toggle('lower', 'Minuscole (a-z)')}
+          {toggle('digits', 'Numeri (0-9)')}
+          {toggle('symbols', 'Simboli (!@#$…)')}
+          <label className="check compact">
+            <input
+              type="checkbox"
+              checked={options.excludeAmbiguous}
+              onChange={(e) => change({ excludeAmbiguous: e.target.checked })}
+            />
+            Escludi caratteri ambigui (I l 1 | O 0 o)
+          </label>
+        </>
+      )}
     </aside>
   );
 }

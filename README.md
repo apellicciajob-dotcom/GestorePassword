@@ -3,7 +3,7 @@
 Gestore di password personale (MVP): locale, cifrato a riposo. Electron + React + TypeScript.
 Nessun backend, nessun cloud. GitHub è usato solo come repository del codice; il NAS solo per backup manuali.
 
-> **Stato:** Fasi 0-7 (scheletro, sblocco, vault con ricerca, generatore, blocco automatico, tipi di voce, cestino, icone, scadenze, CSV, backup cifrato).
+> **Stato:** Fasi 0-8 (scheletro, sblocco, vault con ricerca, generatore, blocco automatico, tipi di voce, cestino, icone, scadenze, CSV, backup cifrato, passphrase, audit, scorciatoia di blocco).
 > Piattaforma attuale: **solo Windows**. macOS e Android sono rimandati.
 
 ## ⚠ Modalità temporanea: secondo fattore DISATTIVATO
@@ -164,6 +164,11 @@ Dal pulsante "Dati":
   "Scorciatoia di blocco non attiva" con il link per cambiarla; nelle Impostazioni basta premere la combinazione
   desiderata (serve almeno Ctrl, Alt o Win più una lettera, una cifra o un tasto F). Una scorciatoia occupata non viene
   salvata: l'app dice che è già in uso e mantiene la precedente. Si può anche disattivare.
+- **Passphrase:** nel Generatore, scheda "Passphrase": da 4 a 12 parole italiane (predefinite 6), separatore a scelta
+  (trattino, spazio, punto, sottolineato o nessuno), iniziali maiuscole e numero finale facoltativi. Ogni parola vale
+  11 bit (lista di 2048 parole, `core/wordlist-it.ts`); la barra mostra l'entropia reale e sotto 60 bit compare un
+  avviso. Lista: BIP-39 italiana, licenza MIT, https://github.com/bitcoin/bips/blob/master/bip-0039/italian.txt
+  (SHA-256 del file originale verificato dai test).
 - **Audit delle password** (Dati → Audit): segnala password riutilizzate, deboli (sotto 60 bit di entropia stimata o molto
   comuni, anche con maiuscole e cifre finali) e vecchie (oltre 2 anni dall'ultimo cambio; per le voci senza data si usa la
   creazione). Il calcolo avviene nel processo principale e il risultato non contiene mai password. Solo segnalazione.
@@ -180,7 +185,7 @@ Dal pulsante "Dati":
 | 5    | Modello a tipi (login, chiave API, PIN, nota sicura, credenziali multiple), migrazione v1→v2                                       | fatta                               |
 | 6    | Cestino (30 giorni), icone per categoria, promemoria scadenze, suggerimenti URL, robustezza nel modulo, importazione CSV e modello | fatta                               |
 | 7    | Esportazione cifrata (.vpbackup) e ripristino da backup                                                                            | fatta                               |
-| 8    | Generatore di passphrase, audit delle password, scorciatoia globale di blocco                                                      | da fare                             |
+| 8    | Generatore di passphrase, audit delle password, scorciatoia globale di blocco                                                      | fatta                               |
 | 9    | Packaging installer Windows                                                                                                        | da fare                             |
 
 ## Da fare in futuro

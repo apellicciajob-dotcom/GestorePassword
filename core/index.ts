@@ -10,6 +10,8 @@ export * from './vault/expiry';
 export * from './sites';
 export * from './icons';
 export * from './audit';
+export * from './passphrase';
+export { WORDLIST_IT } from './wordlist-it';
 export * from './csv';
 export * from './strength';
 export * from './generator';
