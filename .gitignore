@@ -47,3 +47,6 @@ desktop.ini
 *.vpbackup
 *.csv
 !tests/fixtures/*.csv
+
+# Cache del compilatore TypeScript
+*.tsbuildinfo
