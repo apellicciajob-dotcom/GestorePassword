@@ -12,6 +12,9 @@ import {
   openBackup,
   sealBackup,
   type RestorePreview,
+  type ShortcutStatus,
+  type AuditReport,
+  auditEntries,
   fold,
   isTrashed,
   normalizeInput,
@@ -68,7 +71,14 @@ export interface SettingsStore {
   save(settings: Settings): Promise<void>;
 }
 
+/** Registrazione di una scorciatoia globale del sistema (implementata in main con Electron). */
+export interface ShortcutPort {
+  register(accelerator: string, handler: () => void): { ok: boolean; message?: string };
+  unregister(): void;
+}
+
 export interface VaultServiceOptions {
+  shortcut?: ShortcutPort;
   storage: VaultStorage;
   /** Se assente, le impostazioni restano ai valori predefiniti e non vengono salvate. */
   settings?: SettingsStore;
@@ -94,6 +104,7 @@ export class VaultService {
   /** Backup scelto e (dopo la password) decifrato, in attesa di conferma: solo in memoria. */
   private stagedBackup: { fileName: string; bytes: Uint8Array } | null = null;
   private pendingRestore: { fileName: string; createdAt: number; data: VaultData } | null = null;
+  private shortcutStatus: ShortcutStatus = { shortcut: '', registered: false };
   private pendingImport: { records: CsvRecord[]; fileName: string } | null = null;
   private pending: { vault: UnlockedVault; fileBytes: Uint8Array; data: VaultData } | null = null;
   private failures = 0;
@@ -242,6 +253,7 @@ export class VaultService {
       this.settings = DEFAULT_SETTINGS; // impostazioni illeggibili: valori predefiniti
     }
     this.armLockTimer();
+    this.applyShortcut(this.settings.lockShortcut);
   }
 
   /** Sblocco: master password, poi (se il vault lo richiede) il secondo fattore del dispositivo. */
@@ -287,6 +299,8 @@ export class VaultService {
     if (this.lockTimer) clearTimeout(this.lockTimer);
     this.lockTimer = null;
     if (this.vault) lockVault(this.vault);
+    this.o.shortcut?.unregister();
+    this.shortcutStatus = { shortcut: '', registered: false };
     this.vault = null;
     this.data = null;
     this.pendingImport = null;
@@ -329,10 +343,53 @@ export class VaultService {
   async updateSettings(patch: Partial<Settings>): Promise<Settings> {
     this.requireUnlocked();
     const next = mergeSettings(this.settings, patch);
-    await this.o.settings?.save(next);
+    const changedShortcut = next.lockShortcut !== this.settings.lockShortcut;
+    if (changedShortcut) {
+      // Se la nuova scorciatoia non si può registrare l'impostazione NON viene salvata e si resta con la vecchia.
+      const st = this.applyShortcut(next.lockShortcut);
+      if (!st.registered && next.lockShortcut !== '') {
+        this.applyShortcut(this.settings.lockShortcut);
+        throw new AppError('SHORTCUT_UNAVAILABLE', st.message ?? 'Scorciatoia non disponibile.');
+      }
+    }
+    try {
+      await this.o.settings?.save(next);
+    } catch (e) {
+      if (changedShortcut) this.applyShortcut(this.settings.lockShortcut);
+      throw e;
+    }
     this.settings = next;
     this.armLockTimer();
     return { ...next };
+  }
+
+  /** Registra (o toglie) la scorciatoia di blocco e ricorda l'esito, così l'interfaccia può dirlo all'utente. */
+  private applyShortcut(accelerator: string): ShortcutStatus {
+    this.o.shortcut?.unregister();
+    if (!this.o.shortcut || accelerator === '') {
+      return (this.shortcutStatus = { shortcut: accelerator, registered: false });
+    }
+    const r = this.o.shortcut.register(accelerator, () => this.lockAutomatically());
+    return (this.shortcutStatus = r.ok
+      ? { shortcut: accelerator, registered: true }
+      : {
+          shortcut: accelerator,
+          registered: false,
+          message:
+            r.message ??
+            `La scorciatoia ${accelerator} è già usata da un'altra applicazione (o non è registrabile). Scegline un'altra nelle Impostazioni.`,
+        });
+  }
+
+  getShortcutStatus(): ShortcutStatus {
+    this.requireUnlocked();
+    return { ...this.shortcutStatus };
+  }
+
+  /** Audit delle password (duplicate, deboli, vecchie): nessun valore sensibile nel risultato. */
+  runAudit(): AuditReport {
+    const { data } = this.requireUnlocked();
+    return auditEntries(data.entries, this.now());
   }
 
   // ---------- voci ----------

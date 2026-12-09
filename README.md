@@ -157,6 +157,17 @@ Dal pulsante "Dati":
 - I backup non vanno nel repository (`*.vpbackup` è nel `.gitignore`). Conservali in più posti e provane il ripristino
   ogni tanto.
 
+## Scorciatoia di blocco e audit (Fase 8)
+
+- **Scorciatoia globale:** `Ctrl+Alt+L` (predefinita) blocca subito il vault da qualsiasi applicazione. Può solo bloccare,
+  mai sbloccare. È attiva solo a vault sbloccato. Se un'altra applicazione la sta già usando, in alto compare l'avviso
+  "Scorciatoia di blocco non attiva" con il link per cambiarla; nelle Impostazioni basta premere la combinazione
+  desiderata (serve almeno Ctrl, Alt o Win più una lettera, una cifra o un tasto F). Una scorciatoia occupata non viene
+  salvata: l'app dice che è già in uso e mantiene la precedente. Si può anche disattivare.
+- **Audit delle password** (Dati → Audit): segnala password riutilizzate, deboli (sotto 60 bit di entropia stimata o molto
+  comuni, anche con maiuscole e cifre finali) e vecchie (oltre 2 anni dall'ultimo cambio; per le voci senza data si usa la
+  creazione). Il calcolo avviene nel processo principale e il risultato non contiene mai password. Solo segnalazione.
+
 ## Stato delle fasi
 
 | Fase | Contenuto                                                                                                                          | Stato                               |

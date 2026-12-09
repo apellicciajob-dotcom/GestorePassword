@@ -781,3 +781,24 @@ input[type='checkbox'] {
 .radio-row.column label {
   align-items: flex-start;
 }
+.audit {
+  max-height: 60vh;
+  overflow: auto;
+}
+.audit h3 {
+  margin: 14px 0 2px;
+  font-size: 15px;
+}
+.audit ul {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+.audit button.link {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+  font: inherit;
+}

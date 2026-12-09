@@ -9,6 +9,7 @@ export * from './vault/types';
 export * from './vault/expiry';
 export * from './sites';
 export * from './icons';
+export * from './audit';
 export * from './csv';
 export * from './strength';
 export * from './generator';

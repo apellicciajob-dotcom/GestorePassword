@@ -3,6 +3,7 @@
  * Il renderer non riceve MAI chiavi né l'intero vault: la lista contiene solo dati non sensibili e i
  * valori sensibili di una voce arrivano uno alla volta, su richiesta esplicita (`revealField`, modifica).
  */
+import type { AuditReport } from './audit';
 import type { Settings } from './settings';
 import type { EntryInput } from './vault/model';
 import type { EntryType } from './vault/types';
@@ -37,6 +38,15 @@ export interface TrashSummary {
   deletedAt: number;
   /** Quando verrà eliminata definitivamente (ms). */
   purgeAt: number;
+}
+
+/** Esito della registrazione della scorciatoia globale di blocco. */
+export interface ShortcutStatus {
+  shortcut: string;
+  /** false = non attiva (disattivata dall'utente o non registrabile: vedi `message`). */
+  registered: boolean;
+  /** Spiegazione in italiano se non è attiva per un problema (es. già usata da un'altra app). */
+  message?: string;
 }
 
 /** Contenuto di un backup decifrato, senza valori sensibili. */
@@ -147,6 +157,9 @@ export interface VaultApi {
     mode: 'merge' | 'replace',
   ): Promise<ApiResult<{ added: number; updated: number; total: number }>>;
   restoreCancel(): Promise<ApiResult<null>>;
+  getShortcutStatus(): Promise<ApiResult<ShortcutStatus>>;
+  /** Controlla password duplicate, deboli e vecchie. Il risultato non contiene mai password. */
+  runAudit(): Promise<ApiResult<AuditReport>>;
   /** Apre nel browser predefinito la ricerca web del nome (solo il nome esce dall'app). */
   searchWeb(text: string): Promise<ApiResult<null>>;
   /** Copia un campo negli appunti (dal main) e li cancella dopo un po'. */

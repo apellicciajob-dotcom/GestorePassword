@@ -4,7 +4,16 @@
  * (via IPC) le sole operazioni che il renderer può richiedere. Il renderer non ha
  * accesso a Node, al filesystem o alla crittografia: tutto passa da qui.
  */
-import { app, BrowserWindow, clipboard, Menu, powerMonitor, session, shell } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  clipboard,
+  globalShortcut,
+  Menu,
+  powerMonitor,
+  session,
+  shell,
+} from 'electron';
 import path from 'node:path';
 import { FileSettingsStore, getCredentialName } from './config';
 import { createFilePort } from './files';
@@ -28,6 +37,8 @@ let mainWindow: BrowserWindow | null = null;
 /** Cartella dati: %APPDATA%/<nome app>. VAULT_DATA_DIR serve solo per test/sviluppo isolati. */
 const dataDir = (): string => process.env.VAULT_DATA_DIR ?? app.getPath('userData');
 
+app.on('will-quit', () => globalShortcut.unregisterAll());
+
 function createVaultService(): VaultService {
   const dir = dataDir();
   return new VaultService({
@@ -38,6 +49,24 @@ function createVaultService(): VaultService {
       getWindowHandle: () => mainWindow?.getNativeWindowHandle(),
     }),
     clipboard,
+    shortcut: {
+      register(accelerator, handler) {
+        try {
+          // register() restituisce false se un'altra applicazione ha già quella combinazione.
+          if (globalShortcut.register(accelerator, handler)) return { ok: true };
+          return {
+            ok: false,
+            message: `La scorciatoia ${accelerator} è già usata da un'altra applicazione. Scegline un'altra nelle Impostazioni.`,
+          };
+        } catch {
+          return {
+            ok: false,
+            message: `La scorciatoia ${accelerator} non è valida su questo sistema.`,
+          };
+        }
+      },
+      unregister: () => globalShortcut.unregisterAll(),
+    },
     onLocked: () => mainWindow?.webContents.send('vault:locked'),
   });
 }

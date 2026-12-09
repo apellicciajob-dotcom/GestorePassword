@@ -5,6 +5,7 @@ import type {
   EntrySummary,
   EntryType,
   EntryView,
+  ShortcutStatus,
   TrashSummary,
   VaultStatus,
 } from '../../core/api';
@@ -15,6 +16,7 @@ import EntryDetail from '../components/EntryDetail';
 import EntryForm from '../components/EntryForm';
 import EntryList from '../components/EntryList';
 import GeneratorPanel from '../components/GeneratorPanel';
+import AuditDialog from '../components/AuditDialog';
 import BackupExportDialog from '../components/BackupExportDialog';
 import DataDialog, { type DataAction } from '../components/DataDialog';
 import ImportDialog from '../components/ImportDialog';
@@ -61,6 +63,7 @@ export default function VaultScreen({
   const [bannerHidden, setBannerHidden] = useState(false);
   const [urlBannerHidden, setUrlBannerHidden] = useState(false);
   const [urlDialogOpen, setUrlDialogOpen] = useState(false);
+  const [shortcutProblem, setShortcutProblem] = useState<ShortcutStatus | null>(null);
   const [suggested, setSuggested] = useState<{ value: string; id: number }>({ value: '', id: 0 });
 
   const refresh = useCallback(async () => {
@@ -83,6 +86,11 @@ export default function VaultScreen({
     void run(api.getSettings()).then(
       (r) => !cancelled && r.error === undefined && setWarnDays(r.data.expiryWarningDays),
     );
+    // La scorciatoia di blocco può non essere registrabile (già usata da un'altra app): va detto, non taciuto.
+    void run(api.getShortcutStatus()).then((r) => {
+      if (!cancelled && r.error === undefined && r.data.shortcut !== '' && !r.data.registered)
+        setShortcutProblem(r.data);
+    });
     return () => {
       cancelled = true;
     };
@@ -226,6 +234,19 @@ export default function VaultScreen({
           Blocca ora
         </button>
       </header>
+      {shortcutProblem && (
+        <div className="banner" role="alert">
+          <div className="grow">
+            <strong>Scorciatoia di blocco non attiva.</strong> {shortcutProblem.message}{' '}
+            <button className="link" onClick={() => setSettingsOpen(true)}>
+              Cambia scorciatoia…
+            </button>
+          </div>
+          <button className="link btn small ghost" onClick={() => setShortcutProblem(null)}>
+            Nascondi
+          </button>
+        </div>
+      )}
       {missingUrl.length > 0 && !urlBannerHidden && (
         <div className="banner" role="status">
           <div className="grow">
@@ -401,6 +422,10 @@ export default function VaultScreen({
         <SettingsDialog
           onClose={() => {
             setSettingsOpen(false);
+            void run(api.getShortcutStatus()).then((r) => {
+              if (r.error === undefined)
+                setShortcutProblem(r.data.shortcut !== '' && !r.data.registered ? r.data : null);
+            });
             void run(api.getSettings()).then(
               (r) => r.error === undefined && setWarnDays(r.data.expiryWarningDays),
             );
@@ -431,6 +456,16 @@ export default function VaultScreen({
           onChoose={(a) => {
             setDataOpen(false);
             setDataAction(a);
+          }}
+        />
+      )}
+      {dataAction === 'audit' && (
+        <AuditDialog
+          onClose={() => setDataAction(null)}
+          onOpen={(id) => {
+            setDataAction(null);
+            setShowTrash(false);
+            void select(id);
           }}
         />
       )}

@@ -6,6 +6,8 @@ export interface Settings {
   autoLockMinutes: number;
   /** Quanti giorni prima della scadenza avvisare (voci con data di scadenza). */
   expiryWarningDays: number;
+  /** Scorciatoia globale che blocca subito il vault (formato Electron, es. "Ctrl+Alt+L"); "" = disattivata. */
+  lockShortcut: string;
 }
 
 export const AUTO_LOCK_MIN = 1;
@@ -14,7 +16,30 @@ export const AUTO_LOCK_MAX = 120;
 export const EXPIRY_WARN_MIN = 1;
 export const EXPIRY_WARN_MAX = 365;
 
-export const DEFAULT_SETTINGS: Settings = { autoLockMinutes: 5, expiryWarningDays: 30 };
+export const DEFAULT_LOCK_SHORTCUT = 'Ctrl+Alt+L';
+
+export const DEFAULT_SETTINGS: Settings = {
+  autoLockMinutes: 5,
+  expiryWarningDays: 30,
+  lockShortcut: DEFAULT_LOCK_SHORTCUT,
+};
+
+const MODIFIERS = new Set(['Ctrl', 'Alt', 'Shift', 'Super']);
+const KEY = /^([A-Z0-9]|F([1-9]|1[0-9]|2[0-4]))$/;
+
+/**
+ * Una scorciatoia valida ha 1-3 modificatori distinti e un tasto (lettera, cifra, F1-F24). Serve almeno
+ * Ctrl, Alt o Super: con il solo Shift si bloccherebbe la digitazione normale delle maiuscole.
+ */
+export function isValidShortcut(s: unknown): s is string {
+  if (s === '') return true;
+  if (typeof s !== 'string' || s.length > 40) return false;
+  const parts = s.split('+');
+  const key = parts.pop() ?? '';
+  if (!KEY.test(key) || parts.length < 1 || parts.length > 3) return false;
+  if (new Set(parts).size !== parts.length || !parts.every((p) => MODIFIERS.has(p))) return false;
+  return parts.some((p) => p !== 'Shift');
+}
 
 /** Unisce `patch` alle impostazioni e convalida; lancia INVALID_INPUT con messaggio in italiano. */
 export function mergeSettings(
@@ -36,7 +61,14 @@ export function mergeSettings(
       `L'anticipo dei promemoria deve essere un numero intero di giorni tra ${EXPIRY_WARN_MIN} e ${EXPIRY_WARN_MAX}.`,
     );
   }
-  return { autoLockMinutes: m, expiryWarningDays: d };
+  const sc = next.lockShortcut;
+  if (!isValidShortcut(sc)) {
+    throw new VaultError(
+      'INVALID_INPUT',
+      'Scorciatoia non valida: usa almeno Ctrl, Alt o Super più una lettera, una cifra o un tasto F (es. Ctrl+Alt+L).',
+    );
+  }
+  return { autoLockMinutes: m, expiryWarningDays: d, lockShortcut: sc };
 }
 
 /** Come mergeSettings ma non lancia: valori salvati non validi tornano ai default. */

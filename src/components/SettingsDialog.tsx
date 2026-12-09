@@ -6,6 +6,7 @@ import {
   EXPIRY_WARN_MIN,
 } from '../../core/settings';
 import { api, run } from '../lib/api';
+import ShortcutField from './ShortcutField';
 
 const PRESETS = [1, 5, 15, 30, 60];
 
@@ -19,6 +20,7 @@ export default function SettingsDialog({
 }) {
   const [minutes, setMinutes] = useState<number | null>(null);
   const [warnDays, setWarnDays] = useState<number | null>(null);
+  const [shortcut, setShortcut] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -30,6 +32,7 @@ export default function SettingsDialog({
       else {
         setMinutes(r.data.autoLockMinutes);
         setWarnDays(r.data.expiryWarningDays);
+        setShortcut(r.data.lockShortcut);
       }
     });
     return () => {
@@ -45,10 +48,16 @@ export default function SettingsDialog({
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    if (minutes === null || warnDays === null) return;
+    if (minutes === null || warnDays === null || shortcut === null) return;
     setBusy(true);
     setError('');
-    const r = await run(api.setSettings({ autoLockMinutes: minutes, expiryWarningDays: warnDays }));
+    const r = await run(
+      api.setSettings({
+        autoLockMinutes: minutes,
+        expiryWarningDays: warnDays,
+        lockShortcut: shortcut,
+      }),
+    );
     setBusy(false);
     if (r.error !== undefined) return setError(r.error);
     onSaved(
@@ -110,6 +119,7 @@ export default function SettingsDialog({
             onChange={(e) => setWarnDays(e.target.value === '' ? null : Number(e.target.value))}
           />
         </div>
+        {shortcut !== null && <ShortcutField value={shortcut} onChange={setShortcut} />}
         <p className="muted small-text">
           Valore consentito: da {AUTO_LOCK_MIN} a {AUTO_LOCK_MAX} minuti (predefinito 5). Il vault
           si blocca anche quando blocchi Windows o il PC va in sospensione. Al blocco vengono
@@ -120,7 +130,10 @@ export default function SettingsDialog({
           <button type="button" className="btn ghost" onClick={onClose}>
             Annulla
           </button>
-          <button className="btn primary" disabled={busy || minutes === null || warnDays === null}>
+          <button
+            className="btn primary"
+            disabled={busy || minutes === null || warnDays === null || shortcut === null}
+          >
             Salva
           </button>
         </div>

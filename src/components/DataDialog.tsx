@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-export type DataAction = 'import' | 'export' | 'restore';
+export type DataAction = 'import' | 'export' | 'restore' | 'audit';
 
 /** Menu "Dati": importazione, backup cifrato e ripristino. */
 export default function DataDialog({
@@ -42,6 +42,10 @@ export default function DataDialog({
               Unisci o sostituisci con il contenuto di un file .vpbackup. Il vault attuale resta
               intatto finché non confermi.
             </small>
+          </button>
+          <button className="type-card" onClick={() => onChoose('audit')}>
+            <strong>Audit delle password</strong>
+            <small>Segnala password riutilizzate, deboli o vecchie. Solo segnalazione.</small>
           </button>
           <button className="type-card" onClick={() => onChoose('import')}>
             <strong>Importa da CSV</strong>

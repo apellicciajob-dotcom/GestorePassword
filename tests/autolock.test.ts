@@ -205,13 +205,18 @@ describe('config.json (impostazioni su file)', () => {
     const store = new FileSettingsStore(dir);
     expect(await store.load()).toBeUndefined();
     const name = await getCredentialName(dir);
-    await store.save({ autoLockMinutes: 15, expiryWarningDays: 30 });
-    expect(await store.load()).toEqual({ autoLockMinutes: 15, expiryWarningDays: 30 });
+    await store.save({ autoLockMinutes: 15, expiryWarningDays: 30, lockShortcut: 'Ctrl+Alt+L' });
+    expect(await store.load()).toEqual({
+      autoLockMinutes: 15,
+      expiryWarningDays: 30,
+      lockShortcut: 'Ctrl+Alt+L',
+    });
     expect(await getCredentialName(dir)).toBe(name);
     expect(name).toMatch(/^vaultpersonale-[0-9a-f]{32}$/);
     expect(JSON.parse(await readFile(path.join(dir, 'config.json'), 'utf8')).settings).toEqual({
       autoLockMinutes: 15,
       expiryWarningDays: 30,
+      lockShortcut: 'Ctrl+Alt+L',
     });
   });
 

@@ -133,6 +133,8 @@ export function registerIpc(
     service.cancelRestore();
     return null;
   });
+  handle('settings:shortcutStatus', () => service.getShortcutStatus());
+  handle('vault:audit', () => service.runAudit());
   handle('web:search', async (text: unknown) => {
     await files.openWebSearch(str(text, 'Testo', 200));
     return null;
