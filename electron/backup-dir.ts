@@ -13,10 +13,30 @@ export interface BackupStart {
   missing: string | null;
 }
 
+/** Un percorso di rete non raggiungibile può far attendere Windows a lungo: oltre il limite lo si considera assente. */
+export const REACHABLE_TIMEOUT_MS = 4000;
+
+export function withTimeout<T>(p: Promise<T>, ms: number, onTimeout: T): Promise<T> {
+  return new Promise<T>((resolve) => {
+    const t = setTimeout(() => resolve(onTimeout), ms);
+    p.then(
+      (v) => {
+        clearTimeout(t);
+        resolve(v);
+      },
+      () => {
+        clearTimeout(t);
+        resolve(onTimeout);
+      },
+    );
+  });
+}
+
 export const isDirectory = (p: string): Promise<boolean> =>
-  fs.stat(p).then(
-    (s) => s.isDirectory(),
-    () => false,
+  withTimeout(
+    fs.stat(p).then((s) => s.isDirectory()),
+    REACHABLE_TIMEOUT_MS,
+    false,
   );
 
 export async function resolveBackupStart(

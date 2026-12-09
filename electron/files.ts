@@ -93,18 +93,25 @@ export function createFilePort(getWindow: () => BrowserWindow | null): FilePort 
     },
     async saveBackup(defaultName, bytes, defaultDir) {
       const win = getWindow();
-      const start = await resolveBackupStart(defaultDir, app.getPath('downloads'));
+      const downloads = app.getPath('downloads');
+      const start = await resolveBackupStart(defaultDir, downloads);
       if (start.missing !== null) {
-        // La cartella predefinita non c'è più (es. disco rimosso): lo si dice chiaramente prima di proseguire.
+        // Cartella predefinita non raggiungibile (NAS spento, disco rimosso…). La preferenza NON viene toccata:
+        // si chiede solo cosa fare per questa volta.
         const note = {
           type: 'warning' as const,
-          title: 'Cartella dei backup non trovata',
-          message: 'La cartella predefinita per i backup non esiste più.',
-          detail: `${start.missing}\n\nPotrebbe essere un disco rimosso o una cartella eliminata. Scegli ora dove salvare: partirò da ${start.dir}. Puoi cambiare la cartella predefinita da Impostazioni.`,
-          buttons: ['Continua'],
+          title: 'Cartella dei backup non raggiungibile',
+          message: 'La cartella predefinita per i backup non è raggiungibile.',
+          detail: `${start.missing}\n\nPotrebbe essere un NAS spento o non collegato, o un disco rimosso. La cartella predefinita resta memorizzata: la prossima volta, se sarà di nuovo raggiungibile, verrà usata di nuovo.\n\nVuoi usare la cartella Download per questa volta?`,
+          buttons: ['Usa Download questa volta', 'Scegli un’altra cartella', 'Annulla'],
+          defaultId: 0,
+          cancelId: 2,
         };
-        if (win) await dialog.showMessageBox(win, note);
-        else await dialog.showMessageBox(note);
+        const choice = win
+          ? await dialog.showMessageBox(win, note)
+          : await dialog.showMessageBox(note);
+        if (choice.response === 2) return null;
+        if (choice.response === 0) start.dir = downloads;
       }
       const options = {
         title: 'Salva il backup cifrato',

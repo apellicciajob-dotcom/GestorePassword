@@ -53,6 +53,19 @@ export default function SettingsDialog({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  /** La cartella dei backup si memorizza subito, senza dover premere Salva (altrimenti la scelta si perde). */
+  async function rememberBackupDir(dir: string) {
+    setError('');
+    const r = await run(api.setSettings({ backupDir: dir }));
+    if (r.error !== undefined) return setError(r.error);
+    setBackupDir(r.data.backupDir);
+    onSaved(
+      r.data.backupDir === ''
+        ? 'Cartella dei backup: Download di Windows.'
+        : 'Cartella predefinita per i backup salvata.',
+    );
+  }
+
   async function save(e: FormEvent) {
     e.preventDefault();
     if (seconds === null || warnDays === null || shortcut === null || backupDir === null) return;
@@ -163,7 +176,7 @@ export default function SettingsDialog({
                 onClick={async () => {
                   const r = await run(api.pickBackupFolder());
                   if (r.error !== undefined) setError(r.error);
-                  else if (r.data) setBackupDir(r.data);
+                  else if (r.data) await rememberBackupDir(r.data);
                 }}
               >
                 Scegli…
@@ -173,7 +186,7 @@ export default function SettingsDialog({
                 className="btn ghost small"
                 disabled={backupDir === ''}
                 data-tip="Torna alla cartella Download di Windows"
-                onClick={() => setBackupDir('')}
+                onClick={() => void rememberBackupDir('')}
               >
                 Predefinita
               </button>
