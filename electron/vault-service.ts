@@ -288,7 +288,17 @@ export class VaultService {
   copyField(id: string, field: 'username' | 'password'): { clearsInSeconds: number } {
     if (field !== 'username' && field !== 'password')
       throw new AppError('INVALID_INPUT', 'Campo non valido.');
-    const text = this.find(id)[field];
+    return this.copyText(this.find(id)[field]);
+  }
+
+  /**
+   * Copia un testo qualsiasi (password generata, recovery key) con lo stesso svuotamento automatico.
+   * Non richiede il vault sbloccato: serve anche durante la configurazione iniziale.
+   */
+  copyText(text: string): { clearsInSeconds: number } {
+    if (typeof text !== 'string' || text.length === 0 || text.length > 10_000) {
+      throw new AppError('INVALID_INPUT', 'Testo da copiare non valido.');
+    }
     const seconds = this.o.clipboardClearSeconds ?? 30;
     this.o.clipboard.writeText(text);
     this.lastCopied = text;

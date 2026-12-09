@@ -74,6 +74,7 @@ export function registerIpc(
     await service.deleteEntry(str(id, 'Id', 100));
     return null;
   });
+  handle('clipboard:copyText', (text: unknown) => service.copyText(str(text, 'Testo', 10_000)));
   handle('vault:copy', (id: unknown, field: unknown) =>
     service.copyField(str(id, 'Id', 100), field as 'username' | 'password'),
   );

@@ -5,4 +5,5 @@ export * from './crypto/errors';
 export * from './crypto/vault';
 export * from './vault/model';
 export * from './strength';
+export * from './generator';
 export { formatRecoveryKey, parseRecoveryKey, generateRecoveryKey } from './crypto/recoveryKey';

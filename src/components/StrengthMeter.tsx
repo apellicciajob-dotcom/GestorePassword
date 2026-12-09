@@ -1,14 +1,17 @@
-import { estimateStrength } from '../../core/strength';
+import { entropyToStrength, estimateStrength } from '../../core/strength';
 
-/** Barra di robustezza con stima dell'entropia (bit). */
-export default function StrengthMeter({ password }: { password: string }) {
-  const s = estimateStrength(password);
+/** Barra di robustezza. Con `bits` usa l'entropia teorica (password generate); altrimenti stima da `password`. */
+export default function StrengthMeter({ password, bits }: { password: string; bits?: number }) {
+  const s = bits !== undefined ? entropyToStrength(bits) : estimateStrength(password);
+  const empty = bits === undefined && !password;
   return (
     <div className="strength" aria-live="polite">
-      <div className={`strength-bar level-${password ? s.level : 'none'}`}>
+      <div className={`strength-bar level-${empty ? 'none' : s.level}`}>
         <span />
       </div>
-      <small>{password ? `Robustezza: ${s.label} (~${s.bits} bit)` : 'Robustezza: —'}</small>
+      <small>
+        {empty ? 'Robustezza: —' : `Robustezza: ${s.label} (~${s.bits} bit di entropia)`}
+      </small>
     </div>
   );
 }

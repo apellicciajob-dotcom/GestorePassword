@@ -53,12 +53,11 @@ export default function SetupScreen({
   }
 
   async function copyKey() {
-    try {
-      await navigator.clipboard.writeText(recovery ?? '');
-      setCopied(true);
-    } catch {
-      setError('Copia non riuscita: seleziona la chiave con il mouse e usa Ctrl+C.');
-    }
+    // La copia passa dal processo principale, che svuota gli appunti dopo 30 secondi.
+    const r = await run(api.copyText(recovery ?? ''));
+    if (r.error !== undefined)
+      return setError('Copia non riuscita: seleziona la chiave con il mouse e usa Ctrl+C.');
+    setCopied(true);
   }
 
   if (recovery) {

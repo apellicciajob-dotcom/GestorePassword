@@ -23,6 +23,11 @@ export function estimateStrength(password: string): Strength {
   const distinct = new Set(chars).size;
   const effective = distinct + (chars.length - distinct) * 0.25;
   const bits = pool === 0 ? 0 : Math.round(effective * Math.log2(pool));
+  return entropyToStrength(bits);
+}
+
+/** Mappa un valore di entropia (bit) su etichetta e livello della barra. */
+export function entropyToStrength(bits: number): Strength {
   const level = bits < 40 ? 0 : bits < 60 ? 1 : bits < 80 ? 2 : bits < 110 ? 3 : 4;
   const labels: StrengthLabel[] = ['molto debole', 'debole', 'discreta', 'forte', 'molto forte'];
   return { bits, label: labels[level], level: level as Strength['level'] };

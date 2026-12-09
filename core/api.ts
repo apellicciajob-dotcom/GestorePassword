@@ -52,6 +52,8 @@ export interface VaultApi {
     id: string,
     field: 'username' | 'password',
   ): Promise<ApiResult<{ clearsInSeconds: number }>>;
+  /** Copia un testo (es. password generata) negli appunti dal main, con svuotamento automatico. */
+  copyText(text: string): Promise<ApiResult<{ clearsInSeconds: number }>>;
   /** Notifica di blocco avviato dal main (es. blocco automatico). Restituisce la funzione per annullare. */
   onLocked(callback: () => void): () => void;
 }

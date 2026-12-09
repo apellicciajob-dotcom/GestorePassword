@@ -3,7 +3,7 @@
 Gestore di password personale (MVP): locale, cifrato a riposo. Electron + React + TypeScript.
 Nessun backend, nessun cloud. GitHub è usato solo come repository del codice; il NAS solo per backup manuali.
 
-> **Stato:** Fasi 0-2 (scheletro, sblocco con master password, vault con ricerca).
+> **Stato:** Fasi 0-3 (scheletro, sblocco con master password, vault con ricerca, generatore).
 > Piattaforma attuale: **solo Windows**. macOS e Android sono rimandati.
 
 ## ⚠ Modalità temporanea: secondo fattore DISATTIVATO
@@ -50,7 +50,7 @@ Se `npm install` non scarica il binario di Electron: `node node_modules/electron
 
 - Cifratura **AES-256-GCM** con chiave casuale del vault; chiave di sblocco derivata dalla master password con
   **scrypt N=2^17, r=8, p=1** (parametri scritti nel file e verificati in lettura: rifiuto di valori deboli o eccessivi).
-- Il file `vault.enc` (cartella dati dell'app, `%APPDATA%\vault-personale`) è cifrato; scrittura atomica con copia `.bak`.
+- Il file `vault.enc` (cartella dati dell'app, `%APPDATA%\VaultPersonale`) è cifrato; scrittura atomica con copia `.bak`.
 - La master password non viene mai salvata. **Non è recuperabile**: la recovery key sostituisce il secondo fattore,
   non la master password.
 - **Recovery key** obbligatoria al primo avvio (mostrata una volta, scritta su disco solo dopo la conferma).
@@ -89,11 +89,16 @@ piattaforma.
 
 ## Stato delle fasi
 
-| Fase | Contenuto                                                                 | Stato                               |
-| ---- | ------------------------------------------------------------------------- | ----------------------------------- |
-| 0    | Scheletro, hardening, lint, test                                          | fatta                               |
-| 1    | Core crittografico, sblocco con master password, setup con recovery key   | fatta (secondo fattore disattivato) |
-| 2    | Vault: aggiungi/modifica/elimina, ricerca live, ordinamento, copia rapida | fatta                               |
-| 3    | Generatore di password                                                    | da fare                             |
-| 4    | Blocco automatico configurabile                                           | da fare                             |
-| 5    | Packaging installer Windows                                               | da fare                             |
+| Fase | Contenuto                                                                        | Stato                               |
+| ---- | -------------------------------------------------------------------------------- | ----------------------------------- |
+| 0    | Scheletro, hardening, lint, test                                                 | fatta                               |
+| 1    | Core crittografico, sblocco con master password, setup con recovery key          | fatta (secondo fattore disattivato) |
+| 2    | Vault: aggiungi/modifica/elimina, ricerca live, ordinamento, copia rapida        | fatta                               |
+| 3    | Generatore di password (CSPRNG, 8-64 caratteri, robustezza, copia, "Usa questa") | fatta                               |
+| 4    | Blocco automatico configurabile                                                  | da fare                             |
+| 5    | Packaging installer Windows                                                      | da fare                             |
+
+## Da fare in futuro
+
+- **Migrazione del secondo fattore:** quando Windows Hello sarà riparato e verificato, progettare come aggiungerlo ai
+  vault creati in modalità degradata (senza secondo fattore), e come disattivarlo/rigenerare la recovery key.

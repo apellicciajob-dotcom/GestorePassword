@@ -4,6 +4,7 @@ import { searchEntries } from '../../core/vault/model';
 import EntryDetail from '../components/EntryDetail';
 import EntryForm from '../components/EntryForm';
 import EntryList from '../components/EntryList';
+import GeneratorPanel from '../components/GeneratorPanel';
 import SecondFactorBadge from '../components/SecondFactorBadge';
 import Toast from '../components/Toast';
 import { api, run } from '../lib/api';
@@ -28,6 +29,8 @@ export default function VaultScreen({
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState('');
   const [toast, setToast] = useState('');
+  const [genOpen, setGenOpen] = useState(false);
+  const [suggested, setSuggested] = useState<{ value: string; id: number }>({ value: '', id: 0 });
 
   const refresh = useCallback(async () => {
     const r = await run(api.listEntries());
@@ -110,11 +113,14 @@ export default function VaultScreen({
         <strong className="brand">VaultPersonale</strong>
         <SecondFactorBadge status={status.secondFactor} />
         <span className="spacer" />
+        <button className="btn" onClick={() => setGenOpen((o) => !o)} aria-pressed={genOpen}>
+          Generatore
+        </button>
         <button className="btn" onClick={lock}>
           Blocca ora
         </button>
       </header>
-      <div className="panes">
+      <div className={`panes ${genOpen ? 'with-gen' : ''}`}>
         <aside className="list-pane">
           <div className="list-tools">
             <input
@@ -165,6 +171,7 @@ export default function VaultScreen({
               busy={busy}
               error={formError}
               onSubmit={save}
+              suggested={suggested}
               onCancel={() =>
                 setMode(
                   mode.kind === 'edit' ? { kind: 'view', entry: mode.entry } : { kind: 'empty' },
@@ -173,6 +180,17 @@ export default function VaultScreen({
             />
           )}
         </section>
+        {genOpen && (
+          <GeneratorPanel
+            canUse={mode.kind === 'new' || mode.kind === 'edit'}
+            onUse={(value) => {
+              setSuggested((s) => ({ value, id: s.id + 1 }));
+              setToast('Password inserita nel modulo (non ancora salvata).');
+            }}
+            onNotify={setToast}
+            onClose={() => setGenOpen(false)}
+          />
+        )}
       </div>
       {toast && <Toast message={toast} onDone={() => setToast('')} />}
     </div>

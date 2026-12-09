@@ -9,18 +9,27 @@ export default function EntryForm({
   error,
   onSubmit,
   onCancel,
+  suggested,
 }: {
   initial?: EntryFull;
   busy: boolean;
   error: string;
   onSubmit: (input: EntryInput) => void;
   onCancel: () => void;
+  /** Password proposta dal generatore: `id` cambia a ogni "Usa questa". */
+  suggested?: { value: string; id: number };
 }) {
   const [name, setName] = useState(initial?.name ?? '');
   const [url, setUrl] = useState(initial?.url ?? '');
   const [username, setUsername] = useState(initial?.username ?? '');
   const [password, setPassword] = useState(initial?.password ?? '');
   const [notes, setNotes] = useState(initial?.notes ?? '');
+  // Applica la password del generatore quando arriva una nuova proposta (aggiornamento durante il render).
+  const [seenSuggestion, setSeenSuggestion] = useState(suggested?.id ?? 0);
+  if (suggested && suggested.id !== seenSuggestion) {
+    setSeenSuggestion(suggested.id);
+    setPassword(suggested.value);
+  }
 
   function submit(e: FormEvent) {
     e.preventDefault();

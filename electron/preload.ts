@@ -22,6 +22,7 @@ const api: VaultApi = {
   updateEntry: (id, input) => call('vault:update', id, input),
   deleteEntry: (id) => call('vault:delete', id),
   copyField: (id, field) => call('vault:copy', id, field),
+  copyText: (text) => call('clipboard:copyText', text),
   onLocked: (callback) => {
     const listener = () => callback();
     ipcRenderer.on('vault:locked', listener);
