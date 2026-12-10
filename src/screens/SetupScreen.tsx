@@ -129,7 +129,7 @@ export default function SetupScreen({
     <main className="center">
       <form className="card" onSubmit={create}>
         <Brand large />
-        <h1>{t('Benvenuto in ApexVault Advance')}</h1>
+        <h1>{t('Benvenuto in ApexCore Password Manager')}</h1>
         <SecondFactorBadge status={status.secondFactor} />
         <p>
           <Trans

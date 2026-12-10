@@ -204,7 +204,7 @@ export function templateHeaders(): string[] {
 /** Righe di istruzioni in testa al modello (iniziano con #: l'importazione le ignora). */
 export function templateComments(withDelimiterNote = true): string[] {
   return [
-    tr('# MODELLO DI IMPORTAZIONE - ApexVault Advance'),
+    tr('# MODELLO DI IMPORTAZIONE - ApexCore Password Manager'),
     tr(
       "# Compila una riga per ogni voce, sotto l'intestazione. Le righe che iniziano con # vengono ignorate.",
     ),

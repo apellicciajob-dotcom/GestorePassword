@@ -18,7 +18,7 @@ interface Choice {
 const SECTIONS: { title: string; help: string; items: Choice[] }[] = [
   {
     title: msg('Esporta'),
-    help: msg('Porta i tuoi dati fuori da ApexVault.'),
+    help: msg('Porta i tuoi dati fuori da ApexCore.'),
     items: [
       {
         action: 'export',
@@ -47,7 +47,7 @@ const SECTIONS: { title: string; help: string; items: Choice[] }[] = [
   },
   {
     title: msg('Importa e ripristina'),
-    help: msg('Porta dentro ApexVault dati che hai già.'),
+    help: msg('Porta dentro ApexCore dati che hai già.'),
     items: [
       {
         action: 'import',

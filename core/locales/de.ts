@@ -6,7 +6,8 @@ export const de: Catalog = {
   Username: 'Benutzername',
   Password: 'Passwort',
   Note: 'Notizen',
-  '# MODELLO DI IMPORTAZIONE - ApexVault Advance': '# IMPORTVORLAGE - ApexVault Advance',
+  '# MODELLO DI IMPORTAZIONE - ApexCore Password Manager':
+    '# IMPORTVORLAGE - ApexCore Password Manager',
   "# Compila una riga per ogni voce, sotto l'intestazione. Le righe che iniziano con # vengono ignorate.":
     '# Füllen Sie unter der Kopfzeile pro Eintrag eine Zeile aus. Zeilen, die mit # beginnen, werden ignoriert.',
   "# Nome = come vuoi chiamare la voce (se lo lasci vuoto si usa il sito dell'URL).":
@@ -209,7 +210,7 @@ export const de: Catalog = {
   Annulla: 'Abbrechen',
   'Salva il backup cifrato': 'Verschlüsseltes Backup speichern',
   'Salva backup': 'Backup speichern',
-  'Backup ApexVault Advance': 'ApexVault-Advance-Backup',
+  'Backup ApexCore Password Manager': 'ApexCore Password Manager-Backup',
   'Il file scritto non coincide: controlla la cartella di destinazione.':
     'Die geschriebene Datei stimmt nicht überein: Prüfen Sie den Zielordner.',
   'Scegli il backup da ripristinare': 'Backup zum Wiederherstellen wählen',
@@ -241,7 +242,7 @@ export const de: Catalog = {
     'Zweiter Faktor nicht aktiv - verringerte Sicherheit',
   'Il vault è già sbloccato.': 'Der Tresor ist bereits entsperrt.',
   'Esiste già un vault.': 'Es gibt bereits einen Tresor.',
-  'Configura ApexVault Advance': 'ApexVault Advance einrichten',
+  'Configura ApexCore Password Manager': 'ApexCore Password Manager einrichten',
   'Nessuna configurazione in corso.': 'Keine Einrichtung im Gange.',
   'La master password deve avere almeno {{n}} caratteri.':
     'Das Master-Passwort muss mindestens {{n}} Zeichen haben.',
@@ -252,7 +253,7 @@ export const de: Catalog = {
   'Nessun vault da sbloccare.': 'Kein Tresor zum Entsperren.',
   'Questo vault richiede il secondo fattore, non disponibile su questo PC. Usa la recovery key.':
     'Dieser Tresor erfordert den zweiten Faktor, der auf diesem PC nicht verfügbar ist. Verwenden Sie den Wiederherstellungsschlüssel.',
-  'Sblocca ApexVault Advance': 'ApexVault Advance entsperren',
+  'Sblocca ApexCore Password Manager': 'ApexCore Password Manager entsperren',
   'Scorciatoia non disponibile.': 'Tastenkombination nicht verfügbar.',
   "La scorciatoia {{key}} è già usata da un'altra applicazione (o non è registrabile). Scegline un'altra nelle Impostazioni.":
     'Die Tastenkombination {{key}} wird bereits von einer anderen Anwendung verwendet (oder kann nicht registriert werden). Wählen Sie in den Einstellungen eine andere.',
@@ -276,8 +277,8 @@ export const de: Catalog = {
     'Falsches Backup-Passwort (oder die Datei wurde verändert). Der aktuelle Tresor wurde nicht verändert.',
   'Questo backup è stato creato da una versione più recente dell’app.':
     'Dieses Backup wurde von einer neueren Version der App erstellt.',
-  'Il file scelto non è un backup valido di ApexVault Advance.':
-    'Die gewählte Datei ist kein gültiges ApexVault-Advance-Backup.',
+  'Il file scelto non è un backup valido di ApexCore Password Manager.':
+    'Die gewählte Datei ist kein gültiges ApexCore Password Manager-Backup.',
   'Il contenuto del backup non è valido.': 'Der Inhalt des Backups ist ungültig.',
   'Nessun ripristino in corso.': 'Keine Wiederherstellung im Gange.',
   'Modalità non valida.': 'Ungültiger Modus.',
@@ -331,7 +332,7 @@ export const de: Catalog = {
     'Zum Wiederherstellen wird dasselbe Passwort benötigt. Ändern Sie das Master-Passwort später, brauchen alte Backups weiterhin das Passwort, mit dem sie erstellt wurden.',
   'Cifratura in corso…': 'Verschlüsselung läuft …',
   'Scegli dove salvare…': 'Speicherort wählen …',
-  'ApexVault Advance': 'ApexVault Advance',
+  'ApexCore Password Manager': 'ApexCore Password Manager',
   'Versione dell’app installata': 'Installierte App-Version',
   'Esportate {{count}} voci in chiaro. Cancella il file appena non ti serve più.':
     '{{count}} Einträge im Klartext exportiert. Löschen Sie die Datei, sobald Sie sie nicht mehr brauchen.',
@@ -351,7 +352,7 @@ export const de: Catalog = {
     'Setzen Sie zuerst den Haken, um zu bestätigen, dass Sie es verstehen',
   'Esportazione…': 'Export läuft …',
   Esporta: 'Exportieren',
-  'Porta i tuoi dati fuori da ApexVault.': 'Holen Sie Ihre Daten aus ApexVault heraus.',
+  'Porta i tuoi dati fuori da ApexCore.': 'Holen Sie Ihre Daten aus ApexCore heraus.',
   'Copia di sicurezza (.vpbackup) protetta dalla master password: per ripristinare il vault.':
     'Backup-Kopie (.vpbackup), durch das Master-Passwort geschützt: zum Wiederherstellen des Tresors.',
   'Crea un file di backup protetto dalla master password: conservalo in un posto sicuro (NAS, chiavetta)':
@@ -361,7 +362,7 @@ export const de: Catalog = {
   'Attenzione: il file non è cifrato. Chiede la master password e va cancellato appena non serve più.':
     'Achtung: Die Datei ist nicht verschlüsselt. Es wird das Master-Passwort verlangt, und die Datei sollte gelöscht werden, sobald sie nicht mehr gebraucht wird.',
   'Importa e ripristina': 'Importieren und wiederherstellen',
-  'Porta dentro ApexVault dati che hai già.': 'Bringen Sie vorhandene Daten in ApexVault.',
+  'Porta dentro ApexCore dati che hai già.': 'Bringen Sie vorhandene Daten in ApexCore.',
   'Da Chrome, Edge, Firefox, oppure dal nostro modello compilato.':
     'Aus Chrome, Edge, Firefox oder aus unserer ausgefüllten Vorlage.',
   'Porta nel vault le password salvate in Chrome, Edge o Firefox (file CSV), oppure un elenco compilato col nostro modello (CSV o Excel)':
@@ -720,7 +721,7 @@ export const de: Catalog = {
   'Spunta prima la casella: hai salvato la recovery key?':
     'Setzen Sie zuerst den Haken: Haben Sie den Wiederherstellungsschlüssel gespeichert?',
   Continua: 'Weiter',
-  'Benvenuto in ApexVault Advance': 'Willkommen bei ApexVault Advance',
+  'Benvenuto in ApexCore Password Manager': 'Willkommen bei ApexCore Password Manager',
   "Scegli la <strong>master password</strong>: è l'unica che dovrai ricordare e <strong>non può essere recuperata</strong> se la dimentichi. Meglio una frase lunga (almeno {{MIN_LENGTH}} caratteri).":
     'Wählen Sie das <strong>Master-Passwort</strong>: Es ist das einzige, das Sie sich merken müssen, und <strong>es kann nicht wiederhergestellt werden</strong>, wenn Sie es vergessen. Am besten ist ein langer Satz (mindestens {{MIN_LENGTH}} Zeichen).',
   'Master password': 'Master-Passwort',

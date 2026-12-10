@@ -6,7 +6,8 @@ export const es: Catalog = {
   Username: 'Usuario',
   Password: 'Contraseña',
   Note: 'Notas',
-  '# MODELLO DI IMPORTAZIONE - ApexVault Advance': '# PLANTILLA DE IMPORTACIÓN - ApexVault Advance',
+  '# MODELLO DI IMPORTAZIONE - ApexCore Password Manager':
+    '# PLANTILLA DE IMPORTACIÓN - ApexCore Password Manager',
   "# Compila una riga per ogni voce, sotto l'intestazione. Le righe che iniziano con # vengono ignorate.":
     '# Rellena una fila por cada entrada, debajo de la cabecera. Las filas que empiezan por # se ignoran.',
   "# Nome = come vuoi chiamare la voce (se lo lasci vuoto si usa il sito dell'URL).":
@@ -210,7 +211,7 @@ export const es: Catalog = {
   Annulla: 'Cancelar',
   'Salva il backup cifrato': 'Guardar la copia de seguridad cifrada',
   'Salva backup': 'Guardar copia',
-  'Backup ApexVault Advance': 'Copia de seguridad de ApexVault Advance',
+  'Backup ApexCore Password Manager': 'Copia de seguridad de ApexCore Password Manager',
   'Il file scritto non coincide: controlla la cartella di destinazione.':
     'El archivo escrito no coincide: comprueba la carpeta de destino.',
   'Scegli il backup da ripristinare': 'Elige la copia de seguridad que restaurar',
@@ -241,7 +242,7 @@ export const es: Catalog = {
   'Secondo fattore non attivo - Sicurezza ridotta': 'Segundo factor no activo - seguridad reducida',
   'Il vault è già sbloccato.': 'El vault ya está desbloqueado.',
   'Esiste già un vault.': 'Ya existe un vault.',
-  'Configura ApexVault Advance': 'Configurar ApexVault Advance',
+  'Configura ApexCore Password Manager': 'Configurar ApexCore Password Manager',
   'Nessuna configurazione in corso.': 'No hay ninguna configuración en curso.',
   'La master password deve avere almeno {{n}} caratteri.':
     'La contraseña maestra debe tener al menos {{n}} caracteres.',
@@ -252,7 +253,7 @@ export const es: Catalog = {
   'Nessun vault da sbloccare.': 'No hay ningún vault que desbloquear.',
   'Questo vault richiede il secondo fattore, non disponibile su questo PC. Usa la recovery key.':
     'Este vault requiere el segundo factor, que no está disponible en este PC. Usa la clave de recuperación.',
-  'Sblocca ApexVault Advance': 'Desbloquear ApexVault Advance',
+  'Sblocca ApexCore Password Manager': 'Desbloquear ApexCore Password Manager',
   'Scorciatoia non disponibile.': 'Atajo no disponible.',
   "La scorciatoia {{key}} è già usata da un'altra applicazione (o non è registrabile). Scegline un'altra nelle Impostazioni.":
     'El atajo {{key}} ya lo usa otra aplicación (o no se puede registrar). Elige otro en Ajustes.',
@@ -276,8 +277,8 @@ export const es: Catalog = {
     'Contraseña de la copia de seguridad incorrecta (o el archivo ha sido modificado). El vault actual no se ha tocado.',
   'Questo backup è stato creato da una versione più recente dell’app.':
     'Esta copia de seguridad la creó una versión más reciente de la aplicación.',
-  'Il file scelto non è un backup valido di ApexVault Advance.':
-    'El archivo elegido no es una copia de seguridad válida de ApexVault Advance.',
+  'Il file scelto non è un backup valido di ApexCore Password Manager.':
+    'El archivo elegido no es una copia de seguridad válida de ApexCore Password Manager.',
   'Il contenuto del backup non è valido.': 'El contenido de la copia de seguridad no es válido.',
   'Nessun ripristino in corso.': 'No hay ninguna restauración en curso.',
   'Modalità non valida.': 'Modo no válido.',
@@ -332,7 +333,7 @@ export const es: Catalog = {
     'Para restaurar hará falta esta misma contraseña. Si en el futuro cambias la contraseña maestra, las copias antiguas seguirán necesitando la que tenían al crearse.',
   'Cifratura in corso…': 'Cifrando…',
   'Scegli dove salvare…': 'Elige dónde guardar…',
-  'ApexVault Advance': 'ApexVault Advance',
+  'ApexCore Password Manager': 'ApexCore Password Manager',
   'Versione dell’app installata': 'Versión instalada de la aplicación',
   'Esportate {{count}} voci in chiaro. Cancella il file appena non ti serve più.':
     'Se han exportado {{count}} entradas en texto claro. Borra el archivo en cuanto ya no lo necesites.',
@@ -352,7 +353,7 @@ export const es: Catalog = {
     'Marca primero la casilla para confirmar que lo entiendes',
   'Esportazione…': 'Exportando…',
   Esporta: 'Exportar',
-  'Porta i tuoi dati fuori da ApexVault.': 'Saca tus datos de ApexVault.',
+  'Porta i tuoi dati fuori da ApexCore.': 'Saca tus datos de ApexCore.',
   'Copia di sicurezza (.vpbackup) protetta dalla master password: per ripristinare il vault.':
     'Copia de seguridad (.vpbackup) protegida con la contraseña maestra: para restaurar el vault.',
   'Crea un file di backup protetto dalla master password: conservalo in un posto sicuro (NAS, chiavetta)':
@@ -362,7 +363,7 @@ export const es: Catalog = {
   'Attenzione: il file non è cifrato. Chiede la master password e va cancellato appena non serve più.':
     'Atención: el archivo no está cifrado. Pide la contraseña maestra y hay que borrarlo en cuanto deje de hacer falta.',
   'Importa e ripristina': 'Importar y restaurar',
-  'Porta dentro ApexVault dati che hai già.': 'Trae a ApexVault datos que ya tienes.',
+  'Porta dentro ApexCore dati che hai già.': 'Trae a ApexCore datos que ya tienes.',
   'Da Chrome, Edge, Firefox, oppure dal nostro modello compilato.':
     'Desde Chrome, Edge, Firefox, o desde nuestra plantilla rellenada.',
   'Porta nel vault le password salvate in Chrome, Edge o Firefox (file CSV), oppure un elenco compilato col nostro modello (CSV o Excel)':
@@ -718,7 +719,7 @@ export const es: Catalog = {
   'Spunta prima la casella: hai salvato la recovery key?':
     'Marca primero la casilla: ¿has guardado la clave de recuperación?',
   Continua: 'Continuar',
-  'Benvenuto in ApexVault Advance': 'Bienvenido a ApexVault Advance',
+  'Benvenuto in ApexCore Password Manager': 'Bienvenido a ApexCore Password Manager',
   "Scegli la <strong>master password</strong>: è l'unica che dovrai ricordare e <strong>non può essere recuperata</strong> se la dimentichi. Meglio una frase lunga (almeno {{MIN_LENGTH}} caratteri).":
     'Elige la <strong>contraseña maestra</strong>: es la única que tendrás que recordar y <strong>no se puede recuperar</strong> si la olvidas. Mejor una frase larga (al menos {{MIN_LENGTH}} caracteres).',
   'Master password': 'Contraseña maestra',

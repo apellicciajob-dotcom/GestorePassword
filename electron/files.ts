@@ -14,7 +14,8 @@ import {
 } from './template-file';
 
 /** Cartella temporanea del modello CSV aperto con Excel. */
-export const templateDir = (): string => path.join(app.getPath('temp'), 'ApexVault Advance');
+export const templateDir = (): string =>
+  path.join(app.getPath('temp'), 'ApexCore Password Manager');
 /** Cancella anche la cartella usata dalle versioni precedenti (0.1.1). */
 const oldTemplateDir = (): string => path.join(app.getPath('temp'), 'VaultPersonale');
 export const cleanTemplate = async (): Promise<boolean> =>
@@ -122,7 +123,7 @@ export function createFilePort(getWindow: () => BrowserWindow | null): FilePort 
         title: tr('Salva il backup cifrato'),
         defaultPath: path.join(start.dir, defaultName),
         buttonLabel: tr('Salva backup'),
-        filters: [{ name: tr('Backup ApexVault Advance'), extensions: [BACKUP_EXTENSION] }],
+        filters: [{ name: tr('Backup ApexCore Password Manager'), extensions: [BACKUP_EXTENSION] }],
         properties: ['showOverwriteConfirmation' as const, 'createDirectory' as const],
       };
       const r = win
@@ -156,7 +157,7 @@ export function createFilePort(getWindow: () => BrowserWindow | null): FilePort 
         title: tr('Scegli il backup da ripristinare'),
         properties: ['openFile' as const],
         filters: [
-          { name: tr('Backup ApexVault Advance'), extensions: [BACKUP_EXTENSION] },
+          { name: tr('Backup ApexCore Password Manager'), extensions: [BACKUP_EXTENSION] },
           { name: tr('Tutti i file'), extensions: ['*'] },
         ],
       };

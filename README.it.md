@@ -1,6 +1,6 @@
 **[🇬🇧 Read in English](README.md)** · 🇮🇹 Italiano
 
-# ApexVault Advance
+# ApexCore Password Manager
 
 Gestore di password personale (MVP): locale, cifrato a riposo. Electron + React + TypeScript.
 Nessun backend, nessun cloud. GitHub è usato solo come repository del codice; il NAS solo per backup manuali.
@@ -10,9 +10,9 @@ Nessun backend, nessun cloud. GitHub è usato solo come repository del codice; i
 
 ## 📸 Schermate
 
-| English | Italiano |
-| --- | --- |
-| ![Vault, English](docs/screenshots/vault-en.png) | ![Vault, Italiano](docs/screenshots/vault-it.png) |
+| English                                               | Italiano                                                  |
+| ----------------------------------------------------- | --------------------------------------------------------- |
+| ![Vault, English](docs/screenshots/vault-en.png)      | ![Vault, Italiano](docs/screenshots/vault-it.png)         |
 | ![Data screen, English](docs/screenshots/data-en.png) | ![Schermata Dati, Italiano](docs/screenshots/data-it.png) |
 
 ## ⚠ Modalità temporanea: secondo fattore DISATTIVATO
@@ -193,7 +193,7 @@ Dal pulsante "Dati":
 npm run dist:win
 ```
 
-Crea `release\ApexVault-Advance-Setup-<versione>.exe` (NSIS, x64). L'installazione è per l'utente corrente (nessun
+Crea `release\ApexCore-Password-Manager-Setup-<versione>.exe` (NSIS, x64). L'installazione è per l'utente corrente (nessun
 amministratore), con scelta della cartella, collegamento sul desktop e nel menu Start. L'app installata si avvia come
 qualsiasi programma, senza npm né terminale.
 

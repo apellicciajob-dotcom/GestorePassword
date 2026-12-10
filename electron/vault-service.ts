@@ -161,7 +161,7 @@ export class VaultService {
       await this.o.secondFactor.enroll();
       deviceSecret = await this.o.secondFactor.deriveSecret(
         deviceChallenge,
-        tr('Configura ApexVault Advance'),
+        tr('Configura ApexCore Password Manager'),
       );
     }
     const data = emptyVaultData();
@@ -314,7 +314,7 @@ export class VaultService {
         }
         const secret = await this.o.secondFactor.deriveSecret(
           v1.deviceChallenge,
-          tr('Sblocca ApexVault Advance'),
+          tr('Sblocca ApexCore Password Manager'),
         );
         await this.finishUnlock(await unlockWithDevice(v1, secret));
       } else {
@@ -869,11 +869,11 @@ export class VaultService {
     await this.o.storage.write(bytes);
   }
 
-  /** Nome file proposto: ApexVault-Backup-AAAA-MM-GG.vpbackup (data locale). */
+  /** Nome file proposto: ApexCore-Backup-AAAA-MM-GG-HHmm.vpbackup (ora locale; i vecchi ApexVault-Backup-* si ripristinano lo stesso). */
   backupFileName(): string {
     const d = new Date(this.now());
     const p = (n: number) => String(n).padStart(2, '0');
-    return `ApexVault-Backup-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.${BACKUP_EXTENSION}`;
+    return `ApexCore-Backup-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.${BACKUP_EXTENSION}`;
   }
 
   /**
@@ -932,7 +932,7 @@ export class VaultService {
         }
         throw new AppError(
           'BACKUP_INVALID',
-          'Il file scelto non è un backup valido di ApexVault Advance.',
+          'Il file scelto non è un backup valido di ApexCore Password Manager.',
         );
       }
       throw e;

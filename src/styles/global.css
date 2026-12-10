@@ -374,6 +374,7 @@ textarea {
 }
 .topbar {
   display: flex;
+  flex-wrap: wrap; /* con il nome lungo e le lingue più verbose la barra va a capo invece di tagliare i pulsanti */
   align-items: center;
   gap: 6px;
   padding: 8px 16px;

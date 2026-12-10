@@ -21,7 +21,7 @@ export default function Brand({ large = false }: { large?: boolean }) {
           strokeLinejoin="round"
         />
       </svg>
-      {!large && <span className="brand-name">{t('ApexVault Advance')}</span>}
+      {!large && <span className="brand-name">{t('ApexCore Password Manager')}</span>}
       <span className="version" data-tip={t('Versione dell’app installata')}>
         v{__APP_VERSION__}
       </span>

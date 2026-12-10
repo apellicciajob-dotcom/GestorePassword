@@ -1,20 +1,20 @@
 **🇬🇧 English** · **[🇮🇹 Leggi in Italiano](README.it.md)**
 
-# 🔐 ApexVault Advance
+# 🔐 ApexCore Password Manager
 
 **A password manager that never goes online. Your passwords live on your disk, and nowhere else.**
 
-ApexVault Advance is a desktop password manager for Windows. There is no account, no server, no sync service and no telemetry: your encrypted vault is a single file on your own PC.
+ApexCore Password Manager is a desktop password manager for Windows. There is no account, no server, no sync service and no telemetry: your encrypted vault is a single file on your own PC.
 
 [**⬇ Download the latest release**](https://github.com/apellicciajob-dotcom/GestorePassword/releases/latest) · Windows 10/11 · available in 🇬🇧 English, 🇮🇹 Italiano, 🇪🇸 Español, 🇫🇷 Français and 🇩🇪 Deutsch
 
-## 🛡 Why ApexVault Advance?
+## 🛡 Why ApexCore Password Manager?
 
 > **If you want a password manager that never connects to the internet and keeps everything on your own disk, this is it.**
 
 Cloud managers such as Bitwarden or 1Password are excellent products, but they all rely on someone else's servers: your (encrypted) vault is uploaded, synced and stored in the cloud, and you have to trust the account, the service and its uptime.
 
-ApexVault Advance takes the opposite approach:
+ApexCore Password Manager takes the opposite approach:
 
 - **100% local.** The app has no backend and no cloud. Your vault is one encrypted file, `vault.enc`, in your user data folder.
 - **Zero cloud, zero account.** Nothing to sign up for, nothing to log in to, no subscription.
@@ -40,14 +40,14 @@ The trade-off is deliberate: no cloud means no automatic sync between devices. I
 
 ## 📸 Screenshots
 
-| English | Italiano |
-| --- | --- |
-| ![Vault, English](docs/screenshots/vault-en.png) | ![Vault, Italiano](docs/screenshots/vault-it.png) |
+| English                                               | Italiano                                                  |
+| ----------------------------------------------------- | --------------------------------------------------------- |
+| ![Vault, English](docs/screenshots/vault-en.png)      | ![Vault, Italiano](docs/screenshots/vault-it.png)         |
 | ![Data screen, English](docs/screenshots/data-en.png) | ![Schermata Dati, Italiano](docs/screenshots/data-it.png) |
 
 ## 📦 Install
 
-1. Open the [**latest release**](https://github.com/apellicciajob-dotcom/GestorePassword/releases/latest) and download `ApexVault-Advance-Setup-<version>.exe`.
+1. Open the [**latest release**](https://github.com/apellicciajob-dotcom/GestorePassword/releases/latest) and download `ApexCore-Password-Manager-Setup-<version>.exe`.
 2. Run the installer.
 
 > **Windows SmartScreen:** the installer is not code-signed, so Windows may show "Windows protected your PC". Click **More info**, then **Run anyway**.

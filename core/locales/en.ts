@@ -6,7 +6,8 @@ export const en: Catalog = {
   Username: 'Username',
   Password: 'Password',
   Note: 'Notes',
-  '# MODELLO DI IMPORTAZIONE - ApexVault Advance': '# IMPORT TEMPLATE - ApexVault Advance',
+  '# MODELLO DI IMPORTAZIONE - ApexCore Password Manager':
+    '# IMPORT TEMPLATE - ApexCore Password Manager',
   "# Compila una riga per ogni voce, sotto l'intestazione. Le righe che iniziano con # vengono ignorate.":
     '# Fill in one row per entry, below the header. Rows starting with # are ignored.',
   "# Nome = come vuoi chiamare la voce (se lo lasci vuoto si usa il sito dell'URL).":
@@ -205,7 +206,7 @@ export const en: Catalog = {
   Annulla: 'Cancel',
   'Salva il backup cifrato': 'Save the encrypted backup',
   'Salva backup': 'Save backup',
-  'Backup ApexVault Advance': 'ApexVault Advance backup',
+  'Backup ApexCore Password Manager': 'ApexCore Password Manager backup',
   'Il file scritto non coincide: controlla la cartella di destinazione.':
     'The written file does not match: check the destination folder.',
   'Scegli il backup da ripristinare': 'Choose the backup to restore',
@@ -236,7 +237,7 @@ export const en: Catalog = {
   'Secondo fattore non attivo - Sicurezza ridotta': 'Second factor not active - reduced security',
   'Il vault è già sbloccato.': 'The vault is already unlocked.',
   'Esiste già un vault.': 'A vault already exists.',
-  'Configura ApexVault Advance': 'Set up ApexVault Advance',
+  'Configura ApexCore Password Manager': 'Set up ApexCore Password Manager',
   'Nessuna configurazione in corso.': 'No setup in progress.',
   'La master password deve avere almeno {{n}} caratteri.':
     'The master password must have at least {{n}} characters.',
@@ -246,7 +247,7 @@ export const en: Catalog = {
   'Nessun vault da sbloccare.': 'No vault to unlock.',
   'Questo vault richiede il secondo fattore, non disponibile su questo PC. Usa la recovery key.':
     'This vault requires the second factor, which is not available on this PC. Use the recovery key.',
-  'Sblocca ApexVault Advance': 'Unlock ApexVault Advance',
+  'Sblocca ApexCore Password Manager': 'Unlock ApexCore Password Manager',
   'Scorciatoia non disponibile.': 'Shortcut not available.',
   "La scorciatoia {{key}} è già usata da un'altra applicazione (o non è registrabile). Scegline un'altra nelle Impostazioni.":
     'The shortcut {{key}} is already used by another application (or cannot be registered). Choose another one in Settings.',
@@ -269,8 +270,8 @@ export const en: Catalog = {
     'Wrong backup password (or the file has been modified). The current vault was not touched.',
   'Questo backup è stato creato da una versione più recente dell’app.':
     'This backup was created by a newer version of the app.',
-  'Il file scelto non è un backup valido di ApexVault Advance.':
-    'The chosen file is not a valid ApexVault Advance backup.',
+  'Il file scelto non è un backup valido di ApexCore Password Manager.':
+    'The chosen file is not a valid ApexCore Password Manager backup.',
   'Il contenuto del backup non è valido.': 'The backup content is not valid.',
   'Nessun ripristino in corso.': 'No restore in progress.',
   'Modalità non valida.': 'Invalid mode.',
@@ -324,7 +325,7 @@ export const en: Catalog = {
     'This same password will be needed to restore. If you change the master password in the future, old backups still require the one they were created with.',
   'Cifratura in corso…': 'Encrypting…',
   'Scegli dove salvare…': 'Choose where to save…',
-  'ApexVault Advance': 'ApexVault Advance',
+  'ApexCore Password Manager': 'ApexCore Password Manager',
   'Versione dell’app installata': 'Installed app version',
   'Esportate {{count}} voci in chiaro. Cancella il file appena non ti serve più.':
     'Exported {{count}} entries in plain text. Delete the file as soon as you no longer need it.',
@@ -344,7 +345,7 @@ export const en: Catalog = {
     'Tick the box first to confirm you understand',
   'Esportazione…': 'Exporting…',
   Esporta: 'Export',
-  'Porta i tuoi dati fuori da ApexVault.': 'Take your data out of ApexVault.',
+  'Porta i tuoi dati fuori da ApexCore.': 'Take your data out of ApexCore.',
   'Copia di sicurezza (.vpbackup) protetta dalla master password: per ripristinare il vault.':
     'Backup copy (.vpbackup) protected by the master password: to restore the vault.',
   'Crea un file di backup protetto dalla master password: conservalo in un posto sicuro (NAS, chiavetta)':
@@ -354,7 +355,7 @@ export const en: Catalog = {
   'Attenzione: il file non è cifrato. Chiede la master password e va cancellato appena non serve più.':
     'Warning: the file is not encrypted. It asks for the master password and must be deleted as soon as it is no longer needed.',
   'Importa e ripristina': 'Import and restore',
-  'Porta dentro ApexVault dati che hai già.': 'Bring into ApexVault data you already have.',
+  'Porta dentro ApexCore dati che hai già.': 'Bring into ApexCore data you already have.',
   'Da Chrome, Edge, Firefox, oppure dal nostro modello compilato.':
     'From Chrome, Edge, Firefox, or from our filled-in template.',
   'Porta nel vault le password salvate in Chrome, Edge o Firefox (file CSV), oppure un elenco compilato col nostro modello (CSV o Excel)':
@@ -706,7 +707,7 @@ export const en: Catalog = {
   'Spunta prima la casella: hai salvato la recovery key?':
     'Tick the box first: have you saved the recovery key?',
   Continua: 'Continue',
-  'Benvenuto in ApexVault Advance': 'Welcome to ApexVault Advance',
+  'Benvenuto in ApexCore Password Manager': 'Welcome to ApexCore Password Manager',
   "Scegli la <strong>master password</strong>: è l'unica che dovrai ricordare e <strong>non può essere recuperata</strong> se la dimentichi. Meglio una frase lunga (almeno {{MIN_LENGTH}} caratteri).":
     'Choose the <strong>master password</strong>: it is the only one you will have to remember and <strong>it cannot be recovered</strong> if you forget it. A long phrase is best (at least {{MIN_LENGTH}} characters).',
   'Master password': 'Master password',

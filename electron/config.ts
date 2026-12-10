@@ -6,7 +6,7 @@ import type { Settings } from '../core';
 import type { SettingsStore } from './vault-service';
 
 /**
- * Nome STORICO della cartella dati (%APPDATA%\VaultPersonale). L'app si chiama ApexVault Advance, ma la
+ * Nome STORICO della cartella dati (%APPDATA%\VaultPersonale). L'app si chiama ApexCore Password Manager, ma la
  * cartella resta questa finché non ci sarà una migrazione: così il vault esistente continua a funzionare.
  */
 export const LEGACY_DATA_DIR_NAME = 'VaultPersonale';

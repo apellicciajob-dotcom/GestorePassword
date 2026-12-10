@@ -1,11 +1,11 @@
 {
-  "name": "apexvault-advance",
-  "productName": "ApexVault Advance",
-  "version": "0.1.8",
+  "name": "apexcore-password-manager",
+  "productName": "ApexCore Password Manager",
+  "version": "0.1.9",
   "description": "Gestore di password personale, locale e cifrato (MVP)",
   "private": true,
   "license": "UNLICENSED",
-  "author": "ApexVault Advance",
+  "author": "ApexCore Password Manager",
   "main": "dist-electron/electron/main.js",
   "scripts": {
     "dev": "node scripts/dev.mjs",

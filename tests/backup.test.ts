@@ -152,7 +152,7 @@ describe('backup e ripristino nel servizio', () => {
     const { bytes, entries } = await svc.createBackup(PW);
     expect(entries).toBe(1);
     expect(dec(bytes)).not.toContain('Gmail');
-    expect(svc.backupFileName()).toMatch(/^ApexVault-Backup-2026-12-\d\d\.vpbackup$/);
+    expect(svc.backupFileName()).toMatch(/^ApexCore-Backup-2026-12-\d\d-\d{4}\.vpbackup$/);
   });
   it('password del master sbagliata ripetutamente: blocco temporaneo come allo sblocco', async () => {
     const { svc } = await ready();
@@ -175,6 +175,15 @@ describe('backup e ripristino nel servizio', () => {
     expect(b.svc.listEntries().map((e) => e.name)).toEqual(['Altro']);
     await expect(b.svc.confirmRestore('merge')).rejects.toThrow(/Nessun ripristino/); // nulla da applicare
     expect(b.svc.listEntries().map((e) => e.name)).toEqual(['Altro']);
+  });
+  it('un backup con il vecchio nome ApexVault-Backup-* si ripristina ancora', async () => {
+    const a = await ready();
+    await a.svc.addEntry(login('Vecchio'));
+    const { bytes } = await a.svc.createBackup(PW);
+    const b = await ready();
+    b.svc.stageBackup('ApexVault-Backup-2026-01-01.vpbackup', bytes);
+    const preview = await b.svc.previewBackup(PW);
+    expect(preview.entries).toBe(1);
   });
   it('file non valido o senza averlo scelto: errori chiari', async () => {
     const { svc } = await ready();
