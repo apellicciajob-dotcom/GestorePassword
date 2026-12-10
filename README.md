@@ -38,6 +38,13 @@ The trade-off is deliberate: no cloud means no automatic sync between devices. I
 - **Export**: encrypted backup (`.vpbackup`) with merge or full restore, and an optional plain-text CSV export (with clear warnings).
 - **5 languages** with a language selector in Settings, applied instantly.
 
+## 📸 Screenshots
+
+| English | Italiano |
+| --- | --- |
+| ![Vault, English](docs/screenshots/vault-en.png) | ![Vault, Italiano](docs/screenshots/vault-it.png) |
+| ![Data screen, English](docs/screenshots/data-en.png) | ![Schermata Dati, Italiano](docs/screenshots/data-it.png) |
+
 ## 📦 Install
 
 1. Open the [**latest release**](https://github.com/apellicciajob-dotcom/GestorePassword/releases/latest) and download `ApexVault-Advance-Setup-<version>.exe`.

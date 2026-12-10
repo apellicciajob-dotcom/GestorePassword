@@ -8,6 +8,13 @@ Nessun backend, nessun cloud. GitHub è usato solo come repository del codice; i
 > **Stato:** Fasi 0-9 (scheletro, sblocco, vault con ricerca, generatore, blocco automatico, tipi di voce, cestino, icone, scadenze, CSV, backup cifrato, passphrase, audit, scorciatoia di blocco, installer).
 > Piattaforma attuale: **solo Windows**. macOS e Android sono rimandati.
 
+## 📸 Schermate
+
+| English | Italiano |
+| --- | --- |
+| ![Vault, English](docs/screenshots/vault-en.png) | ![Vault, Italiano](docs/screenshots/vault-it.png) |
+| ![Data screen, English](docs/screenshots/data-en.png) | ![Schermata Dati, Italiano](docs/screenshots/data-it.png) |
+
 ## ⚠ Modalità temporanea: secondo fattore DISATTIVATO
 
 L'architettura prevede due fattori all'apertura (master password + verifica del dispositivo con Windows Hello).
