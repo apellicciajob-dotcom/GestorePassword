@@ -204,7 +204,7 @@ qualsiasi programma, senza npm né terminale.
   si procede con "Ulteriori informazioni → Esegui comunque".
 - **Secondo fattore (Windows Hello):** non incluso nell'installer finché la riparazione è in sospeso; l'app parte in
   modalità ridotta, segnalata dal badge in alto.
-- L'icona è in `assets/icon.png`; `release/` non è versionata.
+- L'icona è in `assets/logo-icon.ico` (e `assets/logo-header.png` per l’intestazione); `release/` non è versionata.
 
 ## Stato delle fasi
 
