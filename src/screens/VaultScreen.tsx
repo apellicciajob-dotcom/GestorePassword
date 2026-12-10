@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   EntryFull,
   EntryInput,
@@ -42,6 +42,11 @@ type Mode =
   | { kind: 'edit'; entry: EntryFull };
 
 /** Schermata principale: elenco con ricerca live a sinistra, dettaglio/modifica a destra. */
+/** Larghezza (px) della colonna della lista: minimo, massimo; il valore scelto si ricorda. */
+const MIN_LIST_W = 240;
+const MAX_LIST_W = 700;
+const clampW = (w: number) => Math.round(Math.min(MAX_LIST_W, Math.max(MIN_LIST_W, w)));
+
 export default function VaultScreen({
   status,
   onLocked,
@@ -54,6 +59,34 @@ export default function VaultScreen({
   useActivityReporter();
   const [entries, setEntries] = useState<EntrySummary[]>([]);
   const [query, setQuery] = useState('');
+  const [listW, setListW] = useState(() => {
+    const v = Number(localStorage.getItem('listWidth'));
+    return Number.isFinite(v) && v >= MIN_LIST_W ? Math.min(v, MAX_LIST_W) : 340;
+  });
+  const [resizing, setResizing] = useState(false);
+  const dragStart = useRef({ x: 0, w: 0 });
+  // Durante il trascinamento si ascolta la finestra intera: il puntatore può uscire dalla maniglia.
+  useEffect(() => {
+    if (!resizing) return;
+    const width = (e: PointerEvent) =>
+      clampW(dragStart.current.w + e.clientX - dragStart.current.x);
+    const move = (e: PointerEvent) => setListW(width(e));
+    const up = (e: PointerEvent) => {
+      setResizing(false);
+      localStorage.setItem('listWidth', String(width(e)));
+    };
+    document.body.classList.add('resizing-cols');
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    return () => {
+      document.body.classList.remove('resizing-cols');
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+    };
+  }, [resizing]);
+  const saveListW = (w: number) => localStorage.setItem('listWidth', String(w));
   const [scope, setScope] = useState<SearchScope>('all');
   const [typeFilter, setTypeFilter] = useState<EntryType | 'all'>('all');
   const [mode, setMode] = useState<Mode>({ kind: 'empty' });
@@ -367,7 +400,10 @@ export default function VaultScreen({
           </button>
         </div>
       )}
-      <div className={`panes ${genOpen ? 'with-gen' : ''}`}>
+      <div
+        className={`panes ${genOpen ? 'with-gen' : ''}`}
+        style={{ '--list-w': `${listW}px` } as React.CSSProperties}
+      >
         <aside className="list-pane">
           {showTrash ? (
             <TrashList
@@ -454,6 +490,35 @@ export default function VaultScreen({
               />
             </>
           )}
+          <div
+            className={`pane-resizer ${resizing ? 'dragging' : ''}`}
+            role="separator"
+            aria-orientation="vertical"
+            aria-label={t('Trascina per cambiare la larghezza della lista')}
+            aria-valuenow={listW}
+            aria-valuemin={MIN_LIST_W}
+            aria-valuemax={MAX_LIST_W}
+            tabIndex={0}
+            data-tip={t(
+              'Trascina per allargare o restringere la lista (doppio clic: larghezza standard)',
+            )}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              dragStart.current = { x: e.clientX, w: listW };
+              setResizing(true);
+            }}
+            onDoubleClick={() => {
+              setListW(340);
+              saveListW(340);
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+              e.preventDefault();
+              const w = clampW(listW + (e.key === 'ArrowRight' ? 20 : -20));
+              setListW(w);
+              saveListW(w);
+            }}
+          />
         </aside>
         <section className="detail-pane">
           {mode.kind === 'empty' && (

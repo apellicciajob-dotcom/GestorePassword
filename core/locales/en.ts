@@ -847,4 +847,7 @@ export const en: Catalog = {
   'Solo URL': 'URL only',
   'Scegli in quale campo cercare: per esempio “Solo Nome” ignora gli indirizzi e-mail negli username.':
     'Choose which field to search: for example “Name only” ignores e-mail addresses in usernames.',
+  'Trascina per cambiare la larghezza della lista': 'Drag to change the list width',
+  'Trascina per allargare o restringere la lista (doppio clic: larghezza standard)':
+    'Drag to widen or narrow the list (double-click: default width)',
 };

@@ -861,4 +861,7 @@ export const de: Catalog = {
   'Solo URL': 'Nur URL',
   'Scegli in quale campo cercare: per esempio “Solo Nome” ignora gli indirizzi e-mail negli username.':
     'Wähle, in welchem Feld gesucht wird: „Nur Name“ ignoriert zum Beispiel E-Mail-Adressen in Benutzernamen.',
+  'Trascina per cambiare la larghezza della lista': 'Ziehen, um die Breite der Liste zu ändern',
+  'Trascina per allargare o restringere la lista (doppio clic: larghezza standard)':
+    'Ziehen, um die Liste zu verbreitern oder zu verschmälern (Doppelklick: Standardbreite)',
 };
