@@ -1293,3 +1293,7 @@ body.resizing-cols {
   cursor: col-resize;
   user-select: none;
 }
+
+.auth .brand.large {
+  align-items: flex-start;
+}

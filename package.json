@@ -1,7 +1,7 @@
 {
   "name": "apexcore-password-manager",
   "productName": "ApexCore Password Manager",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "Gestore di password personale, locale e cifrato (MVP)",
   "private": true,
   "license": "UNLICENSED",

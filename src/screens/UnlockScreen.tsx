@@ -47,7 +47,7 @@ export default function UnlockScreen({
   return (
     <main className="center">
       <form className="card auth" onSubmit={submit}>
-        <Brand large />
+        <Brand large full />
         <h1>{t('Bentornato')}</h1>
         <p className="muted">{t('Inserisci la master password per aprire il tuo vault.')}</p>
         <SecondFactorBadge status={status.secondFactor} />

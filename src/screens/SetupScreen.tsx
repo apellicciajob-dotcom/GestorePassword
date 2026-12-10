@@ -128,7 +128,7 @@ export default function SetupScreen({
   return (
     <main className="center">
       <form className="card" onSubmit={create}>
-        <Brand large />
+        <Brand large full />
         <h1>{t('Benvenuto in ApexCore Password Manager')}</h1>
         <SecondFactorBadge status={status.secondFactor} />
         <p>
