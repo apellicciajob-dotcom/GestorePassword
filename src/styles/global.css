@@ -429,6 +429,11 @@ textarea {
 }
 .topbar .badge {
   margin-left: 6px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .spacer {
   flex: 1;
@@ -1161,4 +1166,67 @@ h2 .info {
   border-left-color: var(--danger);
   background: color-mix(in srgb, var(--danger) 10%, var(--surface));
   margin: 8px 0 12px;
+}
+
+/* Impostazioni: sezioni con riquadri, come la schermata Dati */
+.settings-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 8px 0 0;
+}
+.setting-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+.setting-card .field {
+  margin: 0;
+}
+.setting-card .small-text {
+  margin: 0;
+}
+.setting-card.span-2 {
+  grid-column: 1 / -1;
+}
+.saved-note {
+  margin-right: auto;
+  align-self: center;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 13px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.saved-note.on {
+  opacity: 1;
+}
+@media (max-width: 760px) {
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.setting-card > label,
+.setting-card .field > label {
+  font-size: 14px;
+  font-weight: 600;
+  color: inherit;
+  margin: 0;
+}
+.setting-card .input-group input {
+  min-width: 0;
+  flex: 1;
+}
+.settings-foot {
+  position: sticky;
+  bottom: -1px;
+  margin: 12px 0 0;
+  padding: 10px 0 2px;
+  background: var(--surface);
 }

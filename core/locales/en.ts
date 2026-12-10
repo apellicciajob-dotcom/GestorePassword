@@ -826,4 +826,17 @@ export const en: Catalog = {
   'Cambia master password…': 'Change master password…',
   'Master password attuale errata: non è stato cambiato nulla.':
     'Current master password is wrong: nothing was changed.',
+  'Le modifiche si salvano da sole, appena le fai.':
+    'Changes are saved automatically, as soon as you make them.',
+  Generale: 'General',
+  'Lingua e scorciatoia da tastiera.': 'Language and keyboard shortcut.',
+  'Come e quando il vault si chiude.': 'How and when the vault locks.',
+  'Backup e scadenze': 'Backups and expiries',
+  'Dove salvare i backup e quando avvisarti delle scadenze.':
+    'Where to save backups and when to warn you about expiries.',
+  'Salvato ✓': 'Saved ✓',
+  'I giorni di preavviso devono essere un numero intero tra {{min}} e {{max}}.':
+    'The warning days must be a whole number between {{min}} and {{max}}.',
+  'La nuova master password deve avere almeno 12 caratteri.':
+    'The new master password must be at least 12 characters long.',
 };

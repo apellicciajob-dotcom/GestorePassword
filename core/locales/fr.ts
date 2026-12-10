@@ -841,4 +841,17 @@ export const fr: Catalog = {
   'Cambia master password…': 'Changer le mot de passe principal…',
   'Master password attuale errata: non è stato cambiato nulla.':
     "Le mot de passe principal actuel est incorrect : rien n'a été modifié.",
+  'Le modifiche si salvano da sole, appena le fai.':
+    "Les modifications s'enregistrent automatiquement, dès que vous les faites.",
+  Generale: 'Général',
+  'Lingua e scorciatoia da tastiera.': 'Langue et raccourci clavier.',
+  'Come e quando il vault si chiude.': 'Comment et quand le coffre se verrouille.',
+  'Backup e scadenze': 'Sauvegardes et expirations',
+  'Dove salvare i backup e quando avvisarti delle scadenze.':
+    'Où enregistrer les sauvegardes et quand vous prévenir des expirations.',
+  'Salvato ✓': 'Enregistré ✓',
+  'I giorni di preavviso devono essere un numero intero tra {{min}} e {{max}}.':
+    'Les jours de préavis doivent être un nombre entier entre {{min}} et {{max}}.',
+  'La nuova master password deve avere almeno 12 caratteri.':
+    'Le nouveau mot de passe principal doit comporter au moins 12 caractères.',
 };

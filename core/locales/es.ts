@@ -837,4 +837,17 @@ export const es: Catalog = {
   'Cambia master password…': 'Cambiar contraseña maestra…',
   'Master password attuale errata: non è stato cambiato nulla.':
     'La contraseña maestra actual es incorrecta: no se ha cambiado nada.',
+  'Le modifiche si salvano da sole, appena le fai.':
+    'Los cambios se guardan solos, en cuanto los haces.',
+  Generale: 'General',
+  'Lingua e scorciatoia da tastiera.': 'Idioma y atajo de teclado.',
+  'Come e quando il vault si chiude.': 'Cómo y cuándo se bloquea el vault.',
+  'Backup e scadenze': 'Copias de seguridad y caducidades',
+  'Dove salvare i backup e quando avvisarti delle scadenze.':
+    'Dónde guardar las copias de seguridad y cuándo avisarte de las caducidades.',
+  'Salvato ✓': 'Guardado ✓',
+  'I giorni di preavviso devono essere un numero intero tra {{min}} e {{max}}.':
+    'Los días de aviso deben ser un número entero entre {{min}} y {{max}}.',
+  'La nuova master password deve avere almeno 12 caratteri.':
+    'La nueva contraseña maestra debe tener al menos 12 caracteres.',
 };
