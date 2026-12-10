@@ -213,6 +213,8 @@ describe('VaultService: voci', () => {
       'missingUrl',
       'name',
       'searchText',
+      'searchUrl',
+      'searchUsername',
       'subtitle',
       'type',
       'updatedAt',

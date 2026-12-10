@@ -7,6 +7,7 @@ import {
   encodeVaultData,
   entryExpiry,
   entrySearchText,
+  entrySearchParts,
   entrySubtitle,
   fieldDef,
   maskValue,
@@ -27,6 +28,7 @@ const sum = (e: ReturnType<typeof mk>) => ({
   name: e.name,
   subtitle: entrySubtitle(e),
   searchText: entrySearchText(e),
+  ...entrySearchParts(e),
 });
 
 describe('modello vault v2', () => {
@@ -248,6 +250,32 @@ describe('modello vault v2', () => {
     expect(searchEntries(entries, 'gm rossi')).toHaveLength(1);
     expect(searchEntries(entries, 'nonesiste')).toEqual([]);
     expect(searchEntries(entries, 'p')).toEqual([]); // la password 'p' non è ricercabile
+  });
+
+  it('ricerca limitata a un campo', () => {
+    const entries = [
+      mk('Gmail Lavoro', 'anna'),
+      mk('Gmail Personale', 'bruno'),
+      mk('Amazon', 'mario@gmail.com'),
+      createEntry(
+        {
+          type: 'login',
+          name: 'Sito',
+          fields: { url: 'https://mail.google.com', username: 'x', password: 'p' },
+        },
+        1,
+      ),
+    ].map(sum);
+    const names = (q: string, s: 'all' | 'name' | 'username' | 'url') =>
+      searchEntries(entries, q, s).map((e) => e.name);
+    expect(names('gmail', 'all')).toEqual(['Amazon', 'Gmail Lavoro', 'Gmail Personale']);
+    expect(names('gmail', 'name')).toEqual(['Gmail Lavoro', 'Gmail Personale']);
+    expect(names('gmail', 'username')).toEqual(['Amazon']);
+    expect(names('anna', 'username')).toEqual(['Gmail Lavoro']);
+    expect(names('anna', 'name')).toEqual([]);
+    expect(names('google', 'url')).toEqual(['Sito']);
+    expect(names('google', 'username')).toEqual([]);
+    expect(names('', 'name')).toHaveLength(4);
   });
 });
 

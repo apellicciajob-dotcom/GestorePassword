@@ -853,4 +853,12 @@ export const de: Catalog = {
     'Die Vorwarntage müssen eine ganze Zahl zwischen {{min}} und {{max}} sein.',
   'La nuova master password deve avere almeno 12 caratteri.':
     'Das neue Master-Passwort muss mindestens 12 Zeichen lang sein.',
+  'Cerca…': 'Suchen…',
+  'Cerca in': 'Suchen in',
+  'Tutti i campi': 'Alle Felder',
+  'Solo Nome': 'Nur Name',
+  'Solo Username': 'Nur Benutzername',
+  'Solo URL': 'Nur URL',
+  'Scegli in quale campo cercare: per esempio “Solo Nome” ignora gli indirizzi e-mail negli username.':
+    'Wähle, in welchem Feld gesucht wird: „Nur Name“ ignoriert zum Beispiel E-Mail-Adressen in Benutzernamen.',
 };

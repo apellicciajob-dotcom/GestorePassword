@@ -839,4 +839,12 @@ export const en: Catalog = {
     'The warning days must be a whole number between {{min}} and {{max}}.',
   'La nuova master password deve avere almeno 12 caratteri.':
     'The new master password must be at least 12 characters long.',
+  'Cerca…': 'Search…',
+  'Cerca in': 'Search in',
+  'Tutti i campi': 'All fields',
+  'Solo Nome': 'Name only',
+  'Solo Username': 'Username only',
+  'Solo URL': 'URL only',
+  'Scegli in quale campo cercare: per esempio “Solo Nome” ignora gli indirizzi e-mail negli username.':
+    'Choose which field to search: for example “Name only” ignores e-mail addresses in usernames.',
 };

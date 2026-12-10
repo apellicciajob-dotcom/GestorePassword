@@ -854,4 +854,12 @@ export const fr: Catalog = {
     'Les jours de préavis doivent être un nombre entier entre {{min}} et {{max}}.',
   'La nuova master password deve avere almeno 12 caratteri.':
     'Le nouveau mot de passe principal doit comporter au moins 12 caractères.',
+  'Cerca…': 'Rechercher…',
+  'Cerca in': 'Rechercher dans',
+  'Tutti i campi': 'Tous les champs',
+  'Solo Nome': 'Nom uniquement',
+  'Solo Username': 'Identifiant uniquement',
+  'Solo URL': 'URL uniquement',
+  'Scegli in quale campo cercare: per esempio “Solo Nome” ignora gli indirizzi e-mail negli username.':
+    'Choisissez le champ où chercher : par exemple « Nom uniquement » ignore les adresses e-mail dans les identifiants.',
 };

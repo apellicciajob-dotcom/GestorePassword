@@ -320,6 +320,24 @@ export function entrySearchText(e: Pick<VaultEntry, 'type' | 'fields'>): string 
     .join(' ');
 }
 
+/** Testo dei soli campi username e URL/servizio (ricercabili, mai sensibili): per la ricerca "per campo". */
+export function entrySearchParts(e: Pick<VaultEntry, 'type' | 'fields'>): {
+  searchUsername: string;
+  searchUrl: string;
+} {
+  const fields = typeDef(e.type).fields.filter((f) => f.searchable && !f.secret);
+  const join = (keys: (f: (typeof fields)[number]) => boolean): string =>
+    fields
+      .filter(keys)
+      .map((f) => e.fields[f.key] ?? '')
+      .filter(Boolean)
+      .join(' ');
+  return {
+    searchUsername: join((f) => f.key === 'username'),
+    searchUrl: join((f) => f.kind === 'url'),
+  };
+}
+
 /** Data di scadenza (AAAA-MM-GG) se il tipo ne ha una e la voce la riporta. */
 export function entryExpiry(e: Pick<VaultEntry, 'type' | 'fields'>): string | undefined {
   const key = typeDef(e.type).expiryField;
@@ -344,16 +362,29 @@ export function compareEntries(a: Sortable, b: Sortable): number {
   );
 }
 
-/** Filtro live: tutte le parole digitate devono comparire nel nome o nel testo di ricerca. */
-export function searchEntries<T extends Sortable & { searchText: string }>(
-  entries: T[],
-  query: string,
-): T[] {
+/** In quali campi cerca il filtro live. */
+export type SearchScope = 'all' | 'name' | 'username' | 'url';
+
+/**
+ * Filtro live: tutte le parole digitate devono comparire nel testo scelto.
+ * `all` = nome + tutti i campi ricercabili; gli altri limitano la ricerca a un solo campo.
+ */
+export function searchEntries<
+  T extends Sortable & { searchText: string; searchUsername?: string; searchUrl?: string },
+>(entries: T[], query: string, scope: SearchScope = 'all'): T[] {
   const terms = fold(query).split(/\s+/).filter(Boolean);
   const sorted = [...entries].sort(compareEntries);
   if (terms.length === 0) return sorted;
   return sorted.filter((e) => {
-    const hay = fold(`${e.name} ${e.searchText}`);
+    const text =
+      scope === 'name'
+        ? e.name
+        : scope === 'username'
+          ? (e.searchUsername ?? '')
+          : scope === 'url'
+            ? (e.searchUrl ?? '')
+            : `${e.name} ${e.searchText}`;
+    const hay = fold(text);
     return terms.every((t) => hay.includes(t));
   });
 }

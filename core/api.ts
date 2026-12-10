@@ -21,6 +21,9 @@ export interface EntrySummary {
   subtitle: string;
   /** Testo dei soli campi ricercabili (mai sensibili): serve al filtro live nell'interfaccia. */
   searchText: string;
+  /** Solo username e solo URL/servizio (non sensibili): per la ricerca limitata a un campo. */
+  searchUsername: string;
+  searchUrl: string;
   /** Icona/categoria scelta (assente = icona del tipo). */
   icon?: string;
   /** Il tipo ha un campo URL e la voce non lo ha compilato. */

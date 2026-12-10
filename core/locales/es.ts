@@ -850,4 +850,12 @@ export const es: Catalog = {
     'Los días de aviso deben ser un número entero entre {{min}} y {{max}}.',
   'La nuova master password deve avere almeno 12 caratteri.':
     'La nueva contraseña maestra debe tener al menos 12 caracteres.',
+  'Cerca…': 'Buscar…',
+  'Cerca in': 'Buscar en',
+  'Tutti i campi': 'Todos los campos',
+  'Solo Nome': 'Solo nombre',
+  'Solo Username': 'Solo usuario',
+  'Solo URL': 'Solo URL',
+  'Scegli in quale campo cercare: per esempio “Solo Nome” ignora gli indirizzi e-mail negli username.':
+    'Elige en qué campo buscar: por ejemplo, “Solo nombre” ignora las direcciones de correo en los usuarios.',
 };

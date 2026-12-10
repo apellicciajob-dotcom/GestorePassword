@@ -11,7 +11,7 @@ import type {
 } from '../../core/api';
 import { expiryState, localIsoDate } from '../../core/vault/expiry';
 import { TYPES, typeDef } from '../../core/vault/types';
-import { searchEntries } from '../../core/vault/model';
+import { searchEntries, type SearchScope } from '../../core/vault/model';
 import EntryDetail from '../components/EntryDetail';
 import EntryForm from '../components/EntryForm';
 import EntryList from '../components/EntryList';
@@ -54,6 +54,7 @@ export default function VaultScreen({
   useActivityReporter();
   const [entries, setEntries] = useState<EntrySummary[]>([]);
   const [query, setQuery] = useState('');
+  const [scope, setScope] = useState<SearchScope>('all');
   const [typeFilter, setTypeFilter] = useState<EntryType | 'all'>('all');
   const [mode, setMode] = useState<Mode>({ kind: 'empty' });
   const [busy, setBusy] = useState(false);
@@ -111,14 +112,15 @@ export default function VaultScreen({
     [onLocked],
   );
 
-  // Filtro live mentre si digita (nome sito o username).
+  // Filtro live mentre si digita, nel campo scelto (tutti, nome, username o URL).
   const visible = useMemo(
     () =>
       searchEntries(
         typeFilter === 'all' ? entries : entries.filter((e) => e.type === typeFilter),
         query,
+        scope,
       ),
-    [entries, query, typeFilter],
+    [entries, query, scope, typeFilter],
   );
   const selectedId = mode.kind === 'view' || mode.kind === 'edit' ? mode.entry.id : null;
 
@@ -225,6 +227,7 @@ export default function VaultScreen({
       return;
     setShowTrash(false);
     setQuery('');
+    setScope('all');
     setTypeFilter('all');
     setFormError('');
     setMode({ kind: 'empty' });
@@ -379,7 +382,7 @@ export default function VaultScreen({
               <div className="list-tools">
                 <input
                   type="search"
-                  placeholder={t('Cerca per nome, username, URL…')}
+                  placeholder={t('Cerca…')}
                   aria-label={t('Cerca')}
                   data-tip={t(
                     'Scrivi per filtrare subito l’elenco. Le password non vengono mai cercate.',
@@ -388,6 +391,20 @@ export default function VaultScreen({
                   onChange={(e) => setQuery(e.target.value)}
                   autoFocus
                 />
+                <select
+                  className="search-scope"
+                  value={scope}
+                  onChange={(e) => setScope(e.target.value as SearchScope)}
+                  aria-label={t('Cerca in')}
+                  data-tip={t(
+                    'Scegli in quale campo cercare: per esempio “Solo Nome” ignora gli indirizzi e-mail negli username.',
+                  )}
+                >
+                  <option value="all">{t('Tutti i campi')}</option>
+                  <option value="name">{t('Solo Nome')}</option>
+                  <option value="username">{t('Solo Username')}</option>
+                  <option value="url">{t('Solo URL')}</option>
+                </select>
                 <button
                   className="btn primary"
                   onClick={() => {
@@ -401,7 +418,15 @@ export default function VaultScreen({
                   <Icon name="plus" size={16} /> {t('Nuova')}
                 </button>
               </div>
-              <div className="type-filter" role="group" aria-label={t('Filtra per tipo')}>
+              <div
+                className="type-filter"
+                role="group"
+                aria-label={t('Filtra per tipo')}
+                onWheel={(e) => {
+                  // la rotella scorre la barra in orizzontale quando i filtri non stanno tutti
+                  if (e.deltaY !== 0) e.currentTarget.scrollLeft += e.deltaY;
+                }}
+              >
                 {(['all', ...TYPES.map((x) => x.type)] as const).map((ty) => (
                   <button
                     key={ty}
