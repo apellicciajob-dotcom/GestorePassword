@@ -14,7 +14,7 @@ win:
   target:
     - target: nsis
       arch: x64
-  icon: assets/icon.png
+  icon: assets/logo-icon.ico
   artifactName: ApexCore-Password-Manager-Setup-${version}.${ext}
 nsis:
   oneClick: false

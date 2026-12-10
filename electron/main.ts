@@ -106,7 +106,7 @@ function createWindow(): void {
     minHeight: 520,
     resizable: true, // requisito: finestra ridimensionabile
     show: false,
-    backgroundColor: '#14181B',
+    backgroundColor: '#0F172A',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true, // il preload gira in un mondo JS separato dalla pagina

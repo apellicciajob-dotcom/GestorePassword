@@ -1,48 +1,47 @@
-/* Palette: grafite caldo + teal salvia + corallo. Tema chiaro/scuro in base al sistema. */
-/* Palette: grafite profondo + teal petrolio. Tema chiaro/scuro in base al sistema. */
+/* Palette: blu fiducia su navy e grigio-azzurro. Tema chiaro/scuro in base al sistema. */
 :root {
-  --bg: #f2f5f5;
+  --bg: #f8fafc;
   --surface: #ffffff;
-  --surface-2: #e9efef;
-  --line: #d8e1e1;
-  --text: #16232a;
-  --muted: #5a6b71;
-  --accent: #0d7f78;
-  --accent-hover: #0a6862;
+  --surface-2: #eef2f7;
+  --line: #dbe3ee;
+  --text: #0f172a;
+  --muted: #5b6b82;
+  --accent: #2f6fe0;
+  --accent-hover: #2459c0;
   --accent-text: #ffffff;
-  --accent-soft: #dff1ee;
-  --topbar: #18262c;
-  --topbar-text: #e8f1f0;
+  --accent-soft: #e3edfd;
+  --topbar: #0f172a;
+  --topbar-text: #f1f5f9;
   --topbar-hover: rgba(255, 255, 255, 0.1);
   --danger: #c2431f;
   --warn-bg: #fdf0d8;
   --warn-text: #7a4a00;
-  --ok-bg: #d9f2ea;
-  --ok-text: #0b5b50;
+  --ok-bg: #dcf3e8;
+  --ok-text: #0b5b3c;
   --radius: 12px;
-  --shadow-sm: 0 1px 2px rgba(16, 35, 42, 0.06), 0 1px 3px rgba(16, 35, 42, 0.05);
-  --shadow-lg: 0 18px 48px rgba(16, 35, 42, 0.22), 0 2px 8px rgba(16, 35, 42, 0.1);
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.05);
+  --shadow-lg: 0 18px 48px rgba(15, 23, 42, 0.22), 0 2px 8px rgba(15, 23, 42, 0.1);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0e1416;
-    --surface: #162024;
-    --surface-2: #1d292d;
-    --line: #2a393e;
-    --text: #e4eeed;
-    --muted: #93a6a8;
-    --accent: #3cc6ae;
-    --accent-hover: #5fd6c1;
-    --accent-text: #05211c;
-    --accent-soft: #15332f;
-    --topbar: #0a1012;
-    --topbar-text: #e4eeed;
+    --bg: #0b1220;
+    --surface: #131c30;
+    --surface-2: #1a2540;
+    --line: #2a3855;
+    --text: #e6edf7;
+    --muted: #94a3bd;
+    --accent: #5b9bff;
+    --accent-hover: #86b6ff;
+    --accent-text: #06132b;
+    --accent-soft: #16294d;
+    --topbar: #070d1a;
+    --topbar-text: #e6edf7;
     --danger: #ef7a57;
     --warn-bg: #3a2c12;
     --warn-text: #f3c77a;
-    --ok-bg: #123a33;
-    --ok-text: #8be0cd;
+    --ok-bg: #123a2c;
+    --ok-text: #8be0b8;
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
     --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.6);
     color-scheme: dark;
@@ -390,6 +389,10 @@ textarea {
   gap: 10px;
   margin-right: 10px;
 }
+.brand-mark {
+  display: block;
+  width: auto;
+}
 .brand-name {
   font-size: 16px;
   font-weight: 700;
@@ -434,6 +437,15 @@ textarea {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.brand,
+.topbar .btn {
+  flex-shrink: 0;
+}
+@media (min-width: 1000px) {
+  .topbar {
+    flex-wrap: nowrap;
+  }
 }
 .spacer {
   flex: 1;
@@ -651,7 +663,7 @@ input[type='checkbox'] {
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(8, 16, 20, 0.55);
+  background: rgba(7, 13, 26, 0.6);
   backdrop-filter: blur(3px);
   display: grid;
   place-items: center;
@@ -944,8 +956,8 @@ input[type='checkbox'] {
   max-width: 300px;
   padding: 8px 11px;
   border-radius: 9px;
-  background: #1a2a30;
-  color: #f1f7f6;
+  background: #0f172a;
+  color: #f1f5f9;
   font-size: 12.5px;
   line-height: 1.45;
   font-weight: 400;
@@ -955,8 +967,8 @@ input[type='checkbox'] {
 }
 @media (prefers-color-scheme: dark) {
   .tooltip {
-    background: #e4eeed;
-    color: #0e1a1e;
+    background: #e6edf7;
+    color: #0b1220;
   }
 }
 @keyframes tip-in {
@@ -1096,7 +1108,7 @@ h2 .info {
   white-space: nowrap;
 }
 .topbar .version {
-  color: #7fe3d2;
+  color: #93c5fd;
   background: rgba(255, 255, 255, 0.12);
 }
 .brand.large {
