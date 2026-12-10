@@ -1,4 +1,5 @@
 import type { ApiResult } from '../../core/api';
+import { tr } from '../../core/i18n';
 
 export const api = window.vaultApi;
 
@@ -10,6 +11,6 @@ export async function run<T>(
     const r = await call;
     return r.ok ? { data: r.data } : { error: r.message, code: r.code };
   } catch {
-    return { error: "Errore di comunicazione con l'app.", code: 'IPC' };
+    return { error: tr("Errore di comunicazione con l'app."), code: 'IPC' };
   }
 }

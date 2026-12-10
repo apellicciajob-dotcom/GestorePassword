@@ -1,6 +1,8 @@
 import { useEffect, type ReactNode } from 'react';
 import DialogHead from './DialogHead';
 import Icon, { type IconName } from './Icon';
+import { useTranslation } from 'react-i18next';
+import { msg } from '../../core/i18n';
 
 export type DataAction = 'import' | 'export' | 'exportCsv' | 'restore' | 'audit';
 
@@ -15,56 +17,72 @@ interface Choice {
 
 const SECTIONS: { title: string; help: string; items: Choice[] }[] = [
   {
-    title: 'Esporta',
-    help: 'Porta i tuoi dati fuori da ApexVault.',
+    title: msg('Esporta'),
+    help: msg('Porta i tuoi dati fuori da ApexVault.'),
     items: [
       {
         action: 'export',
         icon: 'data',
-        title: 'Esporta backup cifrato',
-        text: 'Copia di sicurezza (.vpbackup) protetta dalla master password: per ripristinare il vault.',
-        tip: 'Crea un file di backup protetto dalla master password: conservalo in un posto sicuro (NAS, chiavetta)',
+        title: msg('Esporta backup cifrato'),
+        text: msg(
+          'Copia di sicurezza (.vpbackup) protetta dalla master password: per ripristinare il vault.',
+        ),
+        tip: msg(
+          'Crea un file di backup protetto dalla master password: conservalo in un posto sicuro (NAS, chiavetta)',
+        ),
       },
       {
         action: 'exportCsv',
         icon: 'eye',
-        title: 'Esporta in CSV (in chiaro)',
-        text: 'Elenco leggibile con le password in chiaro, per stamparlo o passare a un altro gestore.',
-        tip: 'Attenzione: il file non è cifrato. Chiede la master password e va cancellato appena non serve più.',
+        title: msg('Esporta in CSV (in chiaro)'),
+        text: msg(
+          'Elenco leggibile con le password in chiaro, per stamparlo o passare a un altro gestore.',
+        ),
+        tip: msg(
+          'Attenzione: il file non è cifrato. Chiede la master password e va cancellato appena non serve più.',
+        ),
         warn: true,
       },
     ],
   },
   {
-    title: 'Importa e ripristina',
-    help: 'Porta dentro ApexVault dati che hai già.',
+    title: msg('Importa e ripristina'),
+    help: msg('Porta dentro ApexVault dati che hai già.'),
     items: [
       {
         action: 'import',
         icon: 'plus',
-        title: 'Importa da CSV o Excel',
-        text: 'Da Chrome, Edge, Firefox, oppure dal nostro modello compilato.',
-        tip: 'Porta nel vault le password salvate in Chrome, Edge o Firefox (file CSV), oppure un elenco compilato col nostro modello (CSV o Excel)',
+        title: msg('Importa da CSV o Excel'),
+        text: msg('Da Chrome, Edge, Firefox, oppure dal nostro modello compilato.'),
+        tip: msg(
+          'Porta nel vault le password salvate in Chrome, Edge o Firefox (file CSV), oppure un elenco compilato col nostro modello (CSV o Excel)',
+        ),
       },
       {
         action: 'restore',
         icon: 'back',
-        title: 'Ripristina da backup',
-        text: 'Unisci o sostituisci con un file .vpbackup. Il vault attuale resta intatto finché non confermi.',
-        tip: 'Recupera le voci da un file .vpbackup: puoi unirle a quelle attuali o sostituire tutto',
+        title: msg('Ripristina da backup'),
+        text: msg(
+          'Unisci o sostituisci con un file .vpbackup. Il vault attuale resta intatto finché non confermi.',
+        ),
+        tip: msg(
+          'Recupera le voci da un file .vpbackup: puoi unirle a quelle attuali o sostituire tutto',
+        ),
       },
     ],
   },
   {
-    title: 'Sicurezza',
-    help: 'Controlla la qualità delle tue password.',
+    title: msg('Sicurezza'),
+    help: msg('Controlla la qualità delle tue password.'),
     items: [
       {
         action: 'audit',
         icon: 'shield',
-        title: 'Audit delle password',
-        text: 'Segnala password deboli, riutilizzate o vecchie. Solo segnalazione.',
-        tip: 'Controlla il vault e ti dice quali password sono deboli, riutilizzate o vecchie. Non cambia nulla da solo.',
+        title: msg('Audit delle password'),
+        text: msg('Segnala password deboli, riutilizzate o vecchie. Solo segnalazione.'),
+        tip: msg(
+          'Controlla il vault e ti dice quali password sono deboli, riutilizzate o vecchie. Non cambia nulla da solo.',
+        ),
       },
     ],
   },
@@ -88,6 +106,7 @@ export default function DataDialog({
   onChoose: (a: DataAction) => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -105,27 +124,27 @@ export default function DataDialog({
         aria-modal="true"
         aria-labelledby="data-title"
       >
-        <DialogHead id="data-title" title="Dati" onClose={onClose} />
+        <DialogHead id="data-title" title={t('Dati')} onClose={onClose} />
         {SECTIONS.map((s) => (
-          <Section key={s.title} title={s.title} help={s.help}>
+          <Section key={s.title} title={t(s.title)} help={t(s.help)}>
             {s.items.map((c) => (
               <button
                 key={c.action}
                 className={`type-card ${c.warn ? 'warn' : ''}`}
                 onClick={() => onChoose(c.action)}
-                data-tip={c.tip}
+                data-tip={t(c.tip)}
               >
                 <strong>
-                  <Icon name={c.icon} /> {c.title}
+                  <Icon name={c.icon} /> {t(c.title)}
                 </strong>
-                <small>{c.text}</small>
+                <small>{t(c.text)}</small>
               </button>
             ))}
           </Section>
         ))}
         <div className="row end">
           <button className="btn ghost" onClick={onClose}>
-            Chiudi
+            {t('Chiudi')}
           </button>
         </div>
       </div>

@@ -5,38 +5,32 @@
  */
 import * as XLSX from 'xlsx';
 import {
-  CSV_TEMPLATE_COMMENTS,
   CSV_TEMPLATE_DELIMITER,
-  CSV_TEMPLATE_EXAMPLE,
-  CSV_TEMPLATE_HEADERS,
+  templateComments,
+  templateExample,
+  templateHeaders,
+  tr,
 } from '../core';
 import { AppError } from './errors';
 
 /** Righe massime lette da un foglio (protezione da file enormi). */
 export const XLSX_MAX_ROWS = 50_000;
-const COLUMNS = CSV_TEMPLATE_HEADERS.length;
-
-/** Istruzioni del modello Excel: quelle del CSV senza la nota sul punto e virgola (qui non serve). */
-export const XLSX_TEMPLATE_COMMENTS = CSV_TEMPLATE_COMMENTS.filter(
-  (c) => !c.includes('punto e virgola'),
-);
+const COLUMNS = 5;
 
 /** Un vero file Excel: istruzioni in alto (celle unite), intestazioni, riga di esempio, colonne larghe. */
 export function buildTemplateXlsx(): Uint8Array {
-  const rows: string[][] = [
-    ...XLSX_TEMPLATE_COMMENTS.map((c) => [c]),
-    [...CSV_TEMPLATE_HEADERS],
-    [...CSV_TEMPLATE_EXAMPLE],
-  ];
+  // Istruzioni come nel CSV, senza la nota sul punto e virgola (qui non serve).
+  const comments = templateComments(false);
+  const rows: string[][] = [...comments.map((c) => [c]), templateHeaders(), templateExample()];
   const ws = XLSX.utils.aoa_to_sheet(rows);
   ws['!cols'] = [{ wch: 30 }, { wch: 32 }, { wch: 24 }, { wch: 24 }, { wch: 32 }];
   // Le istruzioni occupano tutta la larghezza, così si leggono per intero.
-  ws['!merges'] = XLSX_TEMPLATE_COMMENTS.map((_, r) => ({
+  ws['!merges'] = comments.map((_, r) => ({
     s: { r, c: 0 },
     e: { r, c: COLUMNS - 1 },
   }));
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Modello');
+  XLSX.utils.book_append_sheet(wb, ws, tr('Modello'));
   return new Uint8Array(XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) as Buffer);
 }
 

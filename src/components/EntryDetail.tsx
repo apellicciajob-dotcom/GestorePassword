@@ -3,8 +3,9 @@ import type { EntryView } from '../../core/api';
 import { typeDef } from '../../core/vault/types';
 import EntryIcon from './EntryIcon';
 import { api, run } from '../lib/api';
-import { FIELD_HINTS, TYPE_HINTS } from '../../core/vault/hints';
+import { fieldHint, typeHint } from '../../core/vault/hints';
 import Info from './Info';
+import { useTranslation, Trans } from 'react-i18next';
 
 function safeHref(url: string): string | null {
   try {
@@ -39,6 +40,7 @@ function FieldRow({
   onCopy: (key: string, label: string) => void;
   onError: (m: string) => void;
 }) {
+  const { t } = useTranslation();
   const [revealed, setRevealed] = useState<string | null>(null);
   async function toggle() {
     if (revealed !== null) return setRevealed(null);
@@ -70,20 +72,22 @@ function FieldRow({
             onClick={toggle}
             data-tip={
               revealed !== null
-                ? 'Nasconde di nuovo il valore'
-                : 'Mostra il valore a schermo (resta visibile finché non lo nascondi)'
+                ? t('Nasconde di nuovo il valore')
+                : t('Mostra il valore a schermo (resta visibile finché non lo nascondi)')
             }
           >
-            {revealed !== null ? 'Nascondi' : 'Mostra'}
+            {revealed !== null ? t('Nascondi') : t('Mostra')}
           </button>
         )}
         {(secret || fieldKey === 'username' || fieldKey === 'codice_utente') && (
           <button
             className="btn small"
             onClick={() => onCopy(fieldKey, label)}
-            data-tip="Copia negli appunti senza mostrarlo; verrà cancellato in automatico dopo pochi secondi"
+            data-tip={t(
+              'Copia negli appunti senza mostrarlo; verrà cancellato in automatico dopo pochi secondi',
+            )}
           >
-            Copia
+            {t('Copia')}
           </button>
         )}
       </span>
@@ -107,6 +111,7 @@ export default function EntryDetail({
   onError: (m: string) => void;
   onConvert: () => void;
 }) {
+  const { t, i18n } = useTranslation();
   const def = typeDef(entry.type);
   const [confirmDelete, setConfirmDelete] = useState(false);
   return (
@@ -116,8 +121,8 @@ export default function EntryDetail({
         <div>
           <h2>{entry.name}</h2>
           <span className="muted">
-            {def.label}
-            <Info text={TYPE_HINTS[entry.type]} />
+            {t(def.label)}
+            <Info text={typeHint(entry.type)} />
           </span>
         </div>
       </header>
@@ -128,9 +133,9 @@ export default function EntryDetail({
           <FieldRow
             key={f.key}
             entry={entry}
-            tip={FIELD_HINTS[entry.type][f.key]}
+            tip={fieldHint(entry.type, f.key)}
             fieldKey={f.key}
-            label={fd.label}
+            label={t(fd.label)}
             display={f.display}
             secret={f.secret}
             multiline={!!fd.multiline}
@@ -141,18 +146,24 @@ export default function EntryDetail({
         );
       })}
       <p className="muted small-text">
-        Aggiornata il {new Date(entry.updatedAt).toLocaleString('it-IT')}
+        <Trans
+          i18nKey={'Aggiornata il {{v0}}'}
+          defaults={'Aggiornata il {{v0}}'}
+          values={{ v0: new Date(entry.updatedAt).toLocaleString(i18n.language) }}
+        />
       </p>
 
       <div className="row end">
         {confirmDelete ? (
           <>
-            <span className="error">Spostare nel cestino? Potrai recuperarla per 30 giorni.</span>
+            <span className="error">
+              {t('Spostare nel cestino? Potrai recuperarla per 30 giorni.')}
+            </span>
             <button className="btn ghost" onClick={() => setConfirmDelete(false)}>
-              No
+              {t('No')}
             </button>
             <button className="btn danger" onClick={onDelete}>
-              Sì, sposta
+              {t('Sì, sposta')}
             </button>
           </>
         ) : (
@@ -161,20 +172,22 @@ export default function EntryDetail({
               <button
                 className="btn ghost"
                 onClick={onConvert}
-                data-tip="Trasforma questa voce in “Credenziali multiple” per aggiungere PIN, codice utente e codice seriale. I dati attuali restano."
+                data-tip={t(
+                  'Trasforma questa voce in “Credenziali multiple” per aggiungere PIN, codice utente e codice seriale. I dati attuali restano.',
+                )}
               >
-                Converti in Credenziali multiple
+                {t('Converti in Credenziali multiple')}
               </button>
             )}
             <button
               className="btn ghost danger-text"
               onClick={() => setConfirmDelete(true)}
-              data-tip="Sposta la voce nel Cestino: potrai recuperarla per 30 giorni"
+              data-tip={t('Sposta la voce nel Cestino: potrai recuperarla per 30 giorni')}
             >
-              Elimina
+              {t('Elimina')}
             </button>
-            <button className="btn" onClick={onEdit} data-tip="Cambia i dati di questa voce">
-              Modifica
+            <button className="btn" onClick={onEdit} data-tip={t('Cambia i dati di questa voce')}>
+              {t('Modifica')}
             </button>
           </>
         )}

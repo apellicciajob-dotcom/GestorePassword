@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CSV_TEMPLATE_HEADERS,
+  templateHeaders,
   csvTemplate,
   expiryState,
   guessUrl,
@@ -105,7 +105,7 @@ describe('lettura CSV', () => {
   it('il modello ha le intestazioni giuste e la riga di esempio non si importa', () => {
     const t = csvTemplate();
     const lines = t.split('\r\n');
-    expect(lines).toContain(CSV_TEMPLATE_HEADERS.join(';'));
+    expect(lines).toContain(templateHeaders().join(';'));
     expect(lines.filter((l) => l.replace('﻿', '').startsWith('#')).length).toBeGreaterThan(3);
     const r = readPasswordCsv(t);
     expect(r.records).toEqual([]);

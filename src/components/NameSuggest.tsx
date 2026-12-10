@@ -2,6 +2,7 @@ import { useId, useMemo, useState } from 'react';
 import { suggestSites, type SiteSuggestion } from '../../core/sites';
 import { api, run } from '../lib/api';
 import Info from './Info';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Campo "nome" con suggerimenti da un elenco locale di siti comuni. Scegliendone uno si compila anche
@@ -29,6 +30,7 @@ export default function NameSuggest({
   withUrl: boolean;
   tip?: string;
 }) {
+  const { t } = useTranslation();
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -106,16 +108,16 @@ export default function NameSuggest({
           <button
             type="button"
             className="btn small"
-            data-tip="Apre il browser con una ricerca del nome, per trovare l’indirizzo giusto"
+            data-tip={t('Apre il browser con una ricerca del nome, per trovare l’indirizzo giusto')}
             onClick={async () => {
               const r = await run(api.searchWeb(value));
               if (r.error !== undefined) onError(r.error);
             }}
           >
-            Cerca sul Web
+            {t('Cerca sul Web')}
           </button>
           <small className="muted">
-            Non è nell&apos;elenco locale: apre il browser con una ricerca del nome.
+            {t("Non è nell'elenco locale: apre il browser con una ricerca del nome.")}
           </small>
         </div>
       )}

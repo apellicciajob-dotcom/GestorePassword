@@ -7,6 +7,8 @@
  *  Modello:     Nome,URL,Username,Password,Note
  */
 
+import { tr } from './i18n';
+
 export interface CsvRow {
   /** Numero di riga nel file (1 = intestazione). */
   line: number;
@@ -84,11 +86,69 @@ const fold = (t: string) =>
     .replace(/[^a-z0-9]+/g, '');
 
 const ALIASES: Record<'name' | 'url' | 'username' | 'password' | 'note' | 'changed', string[]> = {
-  name: ['name', 'nome', 'title', 'titolo', 'site', 'sito', 'account'],
-  url: ['url', 'website', 'sitoweb', 'loginuri', 'indirizzo', 'web'],
-  username: ['username', 'login', 'loginusername', 'utente', 'user', 'nomeutente', 'email'],
-  password: ['password', 'loginpassword', 'pass'],
-  note: ['note', 'notes', 'nota', 'extra', 'comment', 'comments', 'commenti'],
+  name: [
+    'name',
+    'nome',
+    'title',
+    'titolo',
+    'site',
+    'sito',
+    'account',
+    'nombre',
+    'nom',
+    'titulo',
+    'titre',
+    'titel',
+  ],
+  url: [
+    'url',
+    'website',
+    'sitoweb',
+    'loginuri',
+    'indirizzo',
+    'web',
+    'direccion',
+    'adresse',
+    'sitioweb',
+  ],
+  username: [
+    'username',
+    'login',
+    'loginusername',
+    'utente',
+    'user',
+    'nomeutente',
+    'email',
+    'usuario',
+    'nombredeusuario',
+    'nomdutilisateur',
+    'identifiant',
+    'benutzername',
+    'benutzer',
+  ],
+  password: [
+    'password',
+    'loginpassword',
+    'pass',
+    'contrasena',
+    'motdepasse',
+    'passwort',
+    'kennwort',
+  ],
+  note: [
+    'note',
+    'notes',
+    'nota',
+    'extra',
+    'comment',
+    'comments',
+    'commenti',
+    'notas',
+    'notizen',
+    'commentaire',
+    'comentarios',
+    'kommentar',
+  ],
   changed: ['timepasswordchanged'],
 };
 
@@ -121,9 +181,14 @@ export interface CsvParseResult {
   formatError?: string;
 }
 
-/** Marcatore della riga di esempio del modello: non va importata. */
-export const TEMPLATE_EXAMPLE_PREFIX = 'ESEMPIO';
-export const CSV_TEMPLATE_HEADERS = ['Nome', 'URL', 'Username', 'Password', 'Note'] as const;
+/** Marcatori della riga di esempio del modello (in tutte le lingue): la riga non va importata. */
+export const TEMPLATE_EXAMPLE_PREFIXES = [
+  'ESEMPIO',
+  'EXAMPLE',
+  'EJEMPLO',
+  'EXEMPLE',
+  'BEISPIEL',
+] as const;
 
 const BOM = String.fromCharCode(0xfeff);
 /** Separatore del modello: il punto e virgola, quello atteso da Excel con le impostazioni italiane. */
@@ -131,35 +196,48 @@ export const CSV_TEMPLATE_DELIMITER = ';';
 
 const q = (v: string) => (/[",;\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 
+/** Intestazioni del modello e dell'esportazione, nella lingua corrente (l'importatore le riconosce tutte). */
+export function templateHeaders(): string[] {
+  return [tr('Nome'), 'URL', tr('Username'), tr('Password'), tr('Note')];
+}
+
 /** Righe di istruzioni in testa al modello (iniziano con #: l'importazione le ignora). */
-export const CSV_TEMPLATE_COMMENTS = [
-  '# MODELLO DI IMPORTAZIONE - ApexVault Advance',
-  "# Compila una riga per ogni voce, sotto l'intestazione. Le righe che iniziano con # vengono ignorate.",
-  "# Nome = come vuoi chiamare la voce (se lo lasci vuoto si usa il sito dell'URL).",
-  '# URL = indirizzo del sito. Username = nome utente o email.',
-  '# Password = OBBLIGATORIA: le righe senza password non vengono importate.',
-  '# Note = testo libero facoltativo.',
-  '# Questo file usa il punto e virgola (;) per separare le colonne.',
-  '# La riga che inizia con ESEMPIO serve solo a mostrare il formato: puoi cancellarla.',
-  "# Dopo l'importazione elimina questo file: contiene le password in chiaro.",
-] as const;
+export function templateComments(withDelimiterNote = true): string[] {
+  return [
+    tr('# MODELLO DI IMPORTAZIONE - ApexVault Advance'),
+    tr(
+      "# Compila una riga per ogni voce, sotto l'intestazione. Le righe che iniziano con # vengono ignorate.",
+    ),
+    tr("# Nome = come vuoi chiamare la voce (se lo lasci vuoto si usa il sito dell'URL)."),
+    tr('# URL = indirizzo del sito. Username = nome utente o email.'),
+    tr('# Password = OBBLIGATORIA: le righe senza password non vengono importate.'),
+    tr('# Note = testo libero facoltativo.'),
+    ...(withDelimiterNote
+      ? [tr('# Questo file usa il punto e virgola (;) per separare le colonne.')]
+      : []),
+    tr('# La riga che inizia con ESEMPIO serve solo a mostrare il formato: puoi cancellarla.'),
+    tr("# Dopo l'importazione elimina questo file: contiene le password in chiaro."),
+  ];
+}
 
 /** Riga di esempio mostrata nel modello e nell'anteprima dell'app. */
-export const CSV_TEMPLATE_EXAMPLE = [
-  `${TEMPLATE_EXAMPLE_PREFIX} - elimina questa riga`,
-  'https://www.esempio.it',
-  'mario.rossi',
-  'LaMiaPassword',
-  'Nota facoltativa',
-] as const;
+export function templateExample(): string[] {
+  return [
+    tr('ESEMPIO - elimina questa riga'),
+    tr('https://www.esempio.it'),
+    tr('mario.rossi'),
+    tr('LaMiaPassword'),
+    tr('Nota facoltativa'),
+  ];
+}
 
 /** Contenuto del modello CSV: istruzioni (commenti), intestazioni e una riga di esempio (ignorata). */
 export function csvTemplate(): string {
   const lines = [
     // Tra virgolette se contengono il separatore: in Excel restano in una sola cella.
-    ...CSV_TEMPLATE_COMMENTS.map(q),
-    CSV_TEMPLATE_HEADERS.join(CSV_TEMPLATE_DELIMITER),
-    CSV_TEMPLATE_EXAMPLE.map(q).join(CSV_TEMPLATE_DELIMITER),
+    ...templateComments().map(q),
+    templateHeaders().join(CSV_TEMPLATE_DELIMITER),
+    templateExample().map(q).join(CSV_TEMPLATE_DELIMITER),
   ];
   // BOM iniziale: Excel riconosce l'UTF-8 e mostra bene le lettere accentate.
   return `${BOM}${lines.join('\r\n')}\r\n`;
@@ -181,7 +259,7 @@ export function readPasswordCsv(text: string): CsvParseResult {
   while (all[skip]?.cells[0]?.startsWith('#')) skip++;
   const rows = all.slice(skip);
   if (rows.length === 0) {
-    return { records: [], rejected: [], rejectedRows: {}, formatError: 'Il file è vuoto.' };
+    return { records: [], rejected: [], rejectedRows: {}, formatError: tr('Il file è vuoto.') };
   }
   const header = rows[0]!.cells.map(fold);
   const col = (k: keyof typeof ALIASES) => header.findIndex((h) => ALIASES[k].includes(h));
@@ -198,8 +276,9 @@ export function readPasswordCsv(text: string): CsvParseResult {
       records: [],
       rejected: [],
       rejectedRows: {},
-      formatError:
+      formatError: tr(
         'Colonna "Password" non trovata. Il file deve avere un\'intestazione (es. Nome, URL, Username, Password, Note): scarica il modello per vedere il formato.',
+      ),
     };
   }
   const records: CsvRecord[] = [];
@@ -211,7 +290,7 @@ export function readPasswordCsv(text: string): CsvParseResult {
     const password = get(idx.password);
     let name = get(idx.name).trim();
     rejectedRows[row.line] = { name, url, username: get(idx.username).trim() };
-    if (name.toUpperCase().startsWith(TEMPLATE_EXAMPLE_PREFIX)) {
+    if (TEMPLATE_EXAMPLE_PREFIXES.some((p) => name.toUpperCase().startsWith(p))) {
       rejected.push({ line: row.line, reason: 'riga di esempio del modello' });
       continue;
     }

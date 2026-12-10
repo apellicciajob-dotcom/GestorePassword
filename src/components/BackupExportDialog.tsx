@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api, run } from '../lib/api';
 import DialogHead from './DialogHead';
 import PasswordField from './PasswordField';
+import { useTranslation } from 'react-i18next';
 
 /** Esportazione: richiede di nuovo la master password (anche a vault sbloccato) e fa scegliere la cartella. */
 export default function BackupExportDialog({
@@ -11,6 +12,7 @@ export default function BackupExportDialog({
   onClose: () => void;
   onDone: (m: string) => void;
 }) {
+  const { t } = useTranslation();
   const [pw, setPw] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -40,7 +42,12 @@ export default function BackupExportDialog({
     setBusy(false);
     if (r.error !== undefined) return setError(r.error);
     if (!r.data.saved) return; // annullato nella finestra di salvataggio: si può riprovare
-    onDone(`Backup salvato (${r.data.entries} voci): ${r.data.location ?? ''}`);
+    onDone(
+      t('Backup salvato ({{entries}} voci): {{v1}}', {
+        entries: r.data.entries,
+        v1: r.data.location ?? '',
+      }),
+    );
     onClose();
   }
 
@@ -59,45 +66,49 @@ export default function BackupExportDialog({
       >
         <DialogHead
           id="bk-title"
-          title="Esporta backup cifrato"
+          title={t('Esporta backup cifrato')}
           onClose={onClose}
           disabled={busy}
         />
         <p>
-          Il file è cifrato con la tua master password e contiene tutte le voci (cestino compreso).
-          Dopo aver confermato scegli tu la cartella: anche un disco di rete o il NAS.
+          {t(
+            'Il file è cifrato con la tua master password e contiene tutte le voci (cestino compreso). Dopo aver confermato scegli tu la cartella: anche un disco di rete o il NAS.',
+          )}
         </p>
         {folder !== null && (
           <p className="notice">
-            La finestra di salvataggio si aprirà in:{' '}
-            <strong>{folder === '' ? 'Download di Windows' : folder}</strong>
+            {t('La finestra di salvataggio si aprirà in:')}{' '}
+            <strong>{folder === '' ? t('Download di Windows') : folder}</strong>
             {folder === '' && (
               <span className="muted small-text">
                 {' '}
-                (puoi scegliere una cartella predefinita da Impostazioni)
+                {t('(puoi scegliere una cartella predefinita da Impostazioni)')}
               </span>
             )}
           </p>
         )}
         <PasswordField
           id="bk-pw"
-          label="Reinserisci la master password"
-          tip="Per sicurezza la chiediamo di nuovo anche se il vault è già aperto. Il backup viene cifrato con questa password."
+          label={t('Reinserisci la master password')}
+          tip={t(
+            'Per sicurezza la chiediamo di nuovo anche se il vault è già aperto. Il backup viene cifrato con questa password.',
+          )}
           value={pw}
           onChange={(e) => setPw(e.target.value)}
           autoFocus
         />
         <p className="muted small-text">
-          Per ripristinare servirà questa stessa password. Se in futuro cambi la master password, i
-          vecchi backup richiedono comunque quella con cui sono stati creati.
+          {t(
+            'Per ripristinare servirà questa stessa password. Se in futuro cambi la master password, i vecchi backup richiedono comunque quella con cui sono stati creati.',
+          )}
         </p>
         {error && <p className="error">{error}</p>}
         <div className="row end">
           <button type="button" className="btn ghost" onClick={onClose} disabled={busy}>
-            Annulla
+            {t('Annulla')}
           </button>
           <button className="btn primary" disabled={busy || pw === ''}>
-            {busy ? 'Cifratura in corso…' : 'Scegli dove salvare…'}
+            {busy ? t('Cifratura in corso…') : t('Scegli dove salvare…')}
           </button>
         </div>
       </form>

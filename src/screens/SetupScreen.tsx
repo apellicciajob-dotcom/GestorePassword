@@ -5,6 +5,7 @@ import Brand from '../components/Brand';
 import SecondFactorBadge from '../components/SecondFactorBadge';
 import StrengthMeter from '../components/StrengthMeter';
 import { api, run } from '../lib/api';
+import { useTranslation, Trans } from 'react-i18next';
 
 const MIN_LENGTH = 12;
 
@@ -16,6 +17,7 @@ export default function SetupScreen({
   status: VaultStatus;
   onDone: (s: VaultStatus) => void;
 }) {
+  const { t } = useTranslation();
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [recovery, setRecovery] = useState<string | null>(null);
@@ -57,7 +59,7 @@ export default function SetupScreen({
     // La copia passa dal processo principale, che svuota gli appunti dopo 30 secondi.
     const r = await run(api.copyText(recovery ?? ''));
     if (r.error !== undefined)
-      return setError('Copia non riuscita: seleziona la chiave con il mouse e usa Ctrl+C.');
+      return setError(t('Copia non riuscita: seleziona la chiave con il mouse e usa Ctrl+C.'));
     setCopied(true);
   }
 
@@ -65,12 +67,17 @@ export default function SetupScreen({
     return (
       <main className="center">
         <section className="card wide">
-          <h1>Salva la tua recovery key</h1>
+          <h1>{t('Salva la tua recovery key')}</h1>
           <p>
-            Serve se il secondo fattore (volto, impronta o PIN del PC) non sarà più disponibile, ad
-            esempio dopo un cambio di PC. <strong>Non verrà mostrata di nuovo.</strong> Conservala
-            fuori dal PC (carta, NAS, altro backup sicuro). Chi ha la recovery key <em>e</em> la
-            master password può aprire il vault.
+            <Trans
+              i18nKey={
+                'Serve se il secondo fattore (volto, impronta o PIN del PC) non sarà più disponibile, ad esempio dopo un cambio di PC. <strong>Non verrà mostrata di nuovo.</strong> Conservala fuori dal PC (carta, NAS, altro backup sicuro). Chi ha la recovery key <em>e</em> la master password può aprire il vault.'
+              }
+              defaults={
+                'Serve se il secondo fattore (volto, impronta o PIN del PC) non sarà più disponibile, ad esempio dopo un cambio di PC. <strong>Non verrà mostrata di nuovo.</strong> Conservala fuori dal PC (carta, NAS, altro backup sicuro). Chi ha la recovery key <em>e</em> la master password può aprire il vault.'
+              }
+              components={{ strong: <strong />, em: <em /> }}
+            />
           </p>
           <code className="recovery" data-testid="recovery-key">
             {recovery}
@@ -79,14 +86,16 @@ export default function SetupScreen({
             <button
               className="btn"
               onClick={copyKey}
-              data-tip="Copia la chiave negli appunti (si cancellano dopo 30 secondi): incollala subito dove la conservi"
+              data-tip={t(
+                'Copia la chiave negli appunti (si cancellano dopo 30 secondi): incollala subito dove la conservi',
+              )}
             >
-              {copied ? 'Copiata ✓' : 'Copia'}
+              {copied ? t('Copiata ✓') : t('Copia')}
             </button>
           </div>
           <label className="check">
             <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} />
-            Ho salvato la recovery key in un posto sicuro
+            {t('Ho salvato la recovery key in un posto sicuro')}
           </label>
           {error && <p className="error">{error}</p>}
           <div className="row end">
@@ -94,9 +103,9 @@ export default function SetupScreen({
               className="btn ghost"
               onClick={back}
               disabled={busy}
-              data-tip="Torna alla scelta della master password"
+              data-tip={t('Torna alla scelta della master password')}
             >
-              Indietro
+              {t('Indietro')}
             </button>
             <button
               className="btn primary"
@@ -104,11 +113,11 @@ export default function SetupScreen({
               disabled={!saved || busy}
               data-tip={
                 saved
-                  ? 'Completa la creazione del vault'
-                  : 'Spunta prima la casella: hai salvato la recovery key?'
+                  ? t('Completa la creazione del vault')
+                  : t('Spunta prima la casella: hai salvato la recovery key?')
               }
             >
-              {busy ? 'Salvataggio…' : 'Continua'}
+              {busy ? t('Salvataggio…') : t('Continua')}
             </button>
           </div>
         </section>
@@ -120,17 +129,26 @@ export default function SetupScreen({
     <main className="center">
       <form className="card" onSubmit={create}>
         <Brand large />
-        <h1>Benvenuto in ApexVault Advance</h1>
+        <h1>{t('Benvenuto in ApexVault Advance')}</h1>
         <SecondFactorBadge status={status.secondFactor} />
         <p>
-          Scegli la <strong>master password</strong>: è l&apos;unica che dovrai ricordare e{' '}
-          <strong>non può essere recuperata</strong> se la dimentichi. Meglio una frase lunga
-          (almeno {MIN_LENGTH} caratteri).
+          <Trans
+            i18nKey={
+              "Scegli la <strong>master password</strong>: è l'unica che dovrai ricordare e <strong>non può essere recuperata</strong> se la dimentichi. Meglio una frase lunga (almeno {{MIN_LENGTH}} caratteri)."
+            }
+            defaults={
+              "Scegli la <strong>master password</strong>: è l'unica che dovrai ricordare e <strong>non può essere recuperata</strong> se la dimentichi. Meglio una frase lunga (almeno {{MIN_LENGTH}} caratteri)."
+            }
+            values={{ MIN_LENGTH }}
+            components={{ strong: <strong /> }}
+          />
         </p>
         <PasswordField
           id="pw"
-          label="Master password"
-          tip="Una frase lunga è meglio di una parola complicata: almeno 12 caratteri. Non può essere recuperata se la dimentichi."
+          label={t('Master password')}
+          tip={t(
+            'Una frase lunga è meglio di una parola complicata: almeno 12 caratteri. Non può essere recuperata se la dimentichi.',
+          )}
           value={pw}
           onChange={(e) => setPw(e.target.value)}
           autoFocus
@@ -138,23 +156,23 @@ export default function SetupScreen({
         <StrengthMeter password={pw} />
         <PasswordField
           id="pw2"
-          label="Ripeti la master password"
-          tip="Riscrivila per essere sicuro di non aver sbagliato a digitare."
+          label={t('Ripeti la master password')}
+          tip={t('Riscrivila per essere sicuro di non aver sbagliato a digitare.')}
           value={pw2}
           onChange={(e) => setPw2(e.target.value)}
         />
-        {pw2 && pw !== pw2 && <p className="error">Le due password non coincidono.</p>}
+        {pw2 && pw !== pw2 && <p className="error">{t('Le due password non coincidono.')}</p>}
         {error && <p className="error">{error}</p>}
         <button
           className="btn primary block"
           disabled={!valid || busy}
           data-tip={
             valid
-              ? 'Crea il vault cifrato con questa master password'
-              : 'Servono almeno 12 caratteri e le due password devono coincidere'
+              ? t('Crea il vault cifrato con questa master password')
+              : t('Servono almeno 12 caratteri e le due password devono coincidere')
           }
         >
-          {busy ? 'Creazione in corso…' : 'Crea il vault'}
+          {busy ? t('Creazione in corso…') : t('Crea il vault')}
         </button>
       </form>
     </main>

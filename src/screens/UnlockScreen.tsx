@@ -5,6 +5,7 @@ import Brand from '../components/Brand';
 import Info from '../components/Info';
 import SecondFactorBadge from '../components/SecondFactorBadge';
 import { api, run } from '../lib/api';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Sblocco con master password. Se il secondo fattore è attivo mostra i due passaggi;
@@ -19,6 +20,7 @@ export default function UnlockScreen({
   notice?: string;
   onDone: (s: VaultStatus) => void;
 }) {
+  const { t } = useTranslation();
   const [pw, setPw] = useState('');
   const [recoveryKey, setRecoveryKey] = useState('');
   const [useRecovery, setUseRecovery] = useState(false);
@@ -46,8 +48,8 @@ export default function UnlockScreen({
     <main className="center">
       <form className="card auth" onSubmit={submit}>
         <Brand large />
-        <h1>Bentornato</h1>
-        <p className="muted">Inserisci la master password per aprire il tuo vault.</p>
+        <h1>{t('Bentornato')}</h1>
+        <p className="muted">{t('Inserisci la master password per aprire il tuo vault.')}</p>
         <SecondFactorBadge status={status.secondFactor} />
         {notice && (
           <p className="notice" role="status">
@@ -55,15 +57,17 @@ export default function UnlockScreen({
           </p>
         )}
         {status.secondFactor.active && (
-          <ol className="steps" aria-label="Passaggi di sblocco">
-            <li className="current">1 · Master password</li>
-            <li>2 · Verifica del dispositivo</li>
+          <ol className="steps" aria-label={t('Passaggi di sblocco')}>
+            <li className="current">{t('1 · Master password')}</li>
+            <li>{t('2 · Verifica del dispositivo')}</li>
           </ol>
         )}
         <PasswordField
           id="pw"
-          label="Master password"
-          tip="L’unica password da ricordare: apre tutto il vault. Se la dimentichi non si può recuperare."
+          label={t('Master password')}
+          tip={t(
+            'L’unica password da ricordare: apre tutto il vault. Se la dimentichi non si può recuperare.',
+          )}
           value={pw}
           onChange={(e) => setPw(e.target.value)}
           autoFocus
@@ -71,8 +75,12 @@ export default function UnlockScreen({
         {useRecovery && (
           <div className="field">
             <label htmlFor="rk">
-              Recovery key
-              <Info text="Il codice di emergenza che ti è stato mostrato alla creazione del vault: serve se il secondo fattore (Windows Hello) non è più disponibile." />
+              {t('Recovery key')}
+              <Info
+                text={t(
+                  'Il codice di emergenza che ti è stato mostrato alla creazione del vault: serve se il secondo fattore (Windows Hello) non è più disponibile.',
+                )}
+              />
             </label>
             <input
               id="rk"
@@ -80,7 +88,7 @@ export default function UnlockScreen({
               onChange={(e) => setRecoveryKey(e.target.value)}
               spellCheck={false}
               autoComplete="off"
-              placeholder="XXXX-XXXX-…"
+              placeholder={t('XXXX-XXXX-…')}
             />
           </div>
         )}
@@ -92,18 +100,18 @@ export default function UnlockScreen({
         <button
           className="btn primary block"
           disabled={!pw || busy || (useRecovery && !recoveryKey)}
-          data-tip="Apre il vault dopo aver verificato la master password"
+          data-tip={t('Apre il vault dopo aver verificato la master password')}
         >
-          {busy ? 'Verifica in corso…' : 'Sblocca'}
+          {busy ? t('Verifica in corso…') : t('Sblocca')}
         </button>
         {(needRecovery || useRecovery) && (
           <button
             type="button"
             className="btn link"
             onClick={() => setUseRecovery((v) => !v)}
-            data-tip="Sblocca con il codice di emergenza, se il secondo fattore non funziona"
+            data-tip={t('Sblocca con il codice di emergenza, se il secondo fattore non funziona')}
           >
-            {useRecovery ? 'Torna allo sblocco normale' : 'Usa la recovery key'}
+            {useRecovery ? t('Torna allo sblocco normale') : t('Usa la recovery key')}
           </button>
         )}
       </form>

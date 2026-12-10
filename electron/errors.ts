@@ -1,4 +1,4 @@
-import { VaultError } from '../core';
+import { tr, VaultError } from '../core';
 
 /** Errore applicativo con codice stabile e messaggio già pronto per l'utente (in italiano). */
 export class AppError extends Error {
@@ -6,7 +6,7 @@ export class AppError extends Error {
     public readonly code: string,
     message: string,
   ) {
-    super(message);
+    super(tr(message));
     this.name = 'AppError';
   }
 }
@@ -29,9 +29,9 @@ export function describeError(e: unknown): { code: string; message: string } {
       code: e.code,
       message:
         e.code === 'INVALID_INPUT'
-          ? e.message
-          : (VAULT_MESSAGES[e.code] ?? 'Operazione non riuscita.'),
+          ? tr(e.message)
+          : tr(VAULT_MESSAGES[e.code] ?? 'Operazione non riuscita.'),
     };
   }
-  return { code: 'INTERNAL', message: 'Errore interno. Riprova.' };
+  return { code: 'INTERNAL', message: tr('Errore interno. Riprova.') };
 }

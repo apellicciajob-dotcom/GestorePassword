@@ -1,5 +1,6 @@
 /** Impostazioni dell'utente (non sensibili) e loro validazione. Indipendente dalla piattaforma. */
 import { VaultError } from './crypto/errors';
+import { isLanguageSetting, tr, type LanguageSetting } from './i18n';
 
 export interface Settings {
   /** Secondi di inattività dopo i quali il vault si blocca da solo; 0 = mai (solo blocco manuale). */
@@ -12,6 +13,8 @@ export interface Settings {
   lockShortcut: string;
   /** Cartella in cui si apre il salvataggio dei backup; vuota = cartella Download di Windows. */
   backupDir: string;
+  /** Lingua dell'interfaccia: 'auto' segue Windows. */
+  language: LanguageSetting;
 }
 
 /** Valori ammessi per il blocco automatico, in secondi (0 = mai). */
@@ -28,6 +31,7 @@ export const DEFAULT_SETTINGS: Settings = {
   expiryWarningDays: 30,
   lockShortcut: DEFAULT_LOCK_SHORTCUT,
   backupDir: '',
+  language: 'auto',
 };
 
 export const BACKUP_DIR_MAX = 500;
@@ -78,7 +82,10 @@ export function mergeSettings(
   if (typeof d !== 'number' || !Number.isInteger(d) || d < EXPIRY_WARN_MIN || d > EXPIRY_WARN_MAX) {
     throw new VaultError(
       'INVALID_INPUT',
-      `L'anticipo dei promemoria deve essere un numero intero di giorni tra ${EXPIRY_WARN_MIN} e ${EXPIRY_WARN_MAX}.`,
+      tr(
+        "L'anticipo dei promemoria deve essere un numero intero di giorni tra {{min}} e {{max}}.",
+        { min: EXPIRY_WARN_MIN, max: EXPIRY_WARN_MAX },
+      ),
     );
   }
   const sc = next.lockShortcut;
@@ -91,12 +98,16 @@ export function mergeSettings(
   if (!isValidBackupDir(next.backupDir)) {
     throw new VaultError('INVALID_INPUT', 'La cartella predefinita per i backup non è valida.');
   }
+  if (!isLanguageSetting(next.language)) {
+    throw new VaultError('INVALID_INPUT', 'La lingua scelta non è valida.');
+  }
   return {
     autoLockSeconds: m,
     lockOnMinimize: next.lockOnMinimize,
     expiryWarningDays: d,
     lockShortcut: sc,
     backupDir: next.backupDir,
+    language: next.language,
   };
 }
 

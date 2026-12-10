@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import type { EntryFull, EntryInput, EntryType } from '../../core/api';
 import { typeDef } from '../../core/vault/types';
-import { FIELD_HINTS, NAME_HINT, TYPE_HINTS } from '../../core/vault/hints';
+import { fieldHint, nameHint, typeHint } from '../../core/vault/hints';
 import { guessUrl, looksLikeUrl } from '../../core/sites';
 import IconPicker from './IconPicker';
 import Info from './Info';
 import NameSuggest from './NameSuggest';
 import PasswordField from './PasswordField';
 import StrengthMeter from './StrengthMeter';
+import { useTranslation } from 'react-i18next';
 
 /** Modulo di aggiunta/modifica generato dal registro dei tipi. Il copia-incolla funziona ovunque. */
 export default function EntryForm({
@@ -30,6 +31,7 @@ export default function EntryForm({
   suggested?: { value: string; id: number };
   onNotify: (m: string) => void;
 }) {
+  const { t } = useTranslation();
   const def = typeDef(type);
   const [name, setName] = useState(initial?.name ?? '');
   const [icon, setIcon] = useState<string | undefined>(initial?.icon);
@@ -55,14 +57,14 @@ export default function EntryForm({
   return (
     <form className="detail" onSubmit={submit}>
       <h2>
-        {initial ? 'Modifica' : 'Nuova voce'} · {def.label}
-        <Info text={TYPE_HINTS[type]} />
+        {initial ? t('Modifica') : t('Nuova voce')} · {t(def.label)}
+        <Info text={typeHint(type)} />
       </h2>
-      <p className="muted small-text form-lead">I campi con * sono obbligatori.</p>
+      <p className="muted small-text form-lead">{t('I campi con * sono obbligatori.')}</p>
       <NameSuggest
         id="f-name"
-        tip={NAME_HINT}
-        label={def.nameLabel}
+        tip={nameHint()}
+        label={t(def.nameLabel)}
         value={name}
         withUrl={hasUrl}
         onChange={(v) => {
@@ -89,9 +91,9 @@ export default function EntryForm({
       />
       {def.fields.map((f) => {
         const id = `f-${f.key}`;
-        const label = `${f.label}${f.required ? ' *' : ''}`;
+        const label = `${t(f.label)}${f.required ? ' *' : ''}`;
         const value = values[f.key] ?? '';
-        const tip = FIELD_HINTS[type][f.key];
+        const tip = fieldHint(type, f.key);
         if (f.secret && !f.multiline) {
           return (
             <div key={f.key}>
@@ -132,14 +134,14 @@ export default function EntryForm({
                   set(f.key, e.target.value);
                   if (f.key === 'url') setUrlGuessed(false);
                 }}
-                placeholder={f.placeholder}
+                placeholder={f.placeholder ? t(f.placeholder) : undefined}
                 maxLength={f.maxLength}
                 autoComplete="off"
               />
             )}
             {f.key === 'url' && urlGuessed && (
               <small className="muted">
-                URL ipotizzato dal nome: controllalo prima di salvare.
+                {t('URL ipotizzato dal nome: controllalo prima di salvare.')}
               </small>
             )}
           </div>
@@ -147,7 +149,7 @@ export default function EntryForm({
       })}
       <IconPicker value={icon} onChange={setIcon} />
       {def.requireOneOf && (
-        <p className="muted small-text">Compila almeno uno tra i campi riservati.</p>
+        <p className="muted small-text">{t('Compila almeno uno tra i campi riservati.')}</p>
       )}
       {error && <p className="error">{error}</p>}
       <div className="row end">
@@ -156,20 +158,20 @@ export default function EntryForm({
           className="btn ghost"
           onClick={onCancel}
           disabled={busy}
-          data-tip="Chiude il modulo senza salvare le modifiche"
+          data-tip={t('Chiude il modulo senza salvare le modifiche')}
         >
-          Annulla
+          {t('Annulla')}
         </button>
         <button
           className="btn primary"
           disabled={busy || !name.trim() || missingRequired}
           data-tip={
             !name.trim() || missingRequired
-              ? 'Compila prima i campi obbligatori (contrassegnati con *)'
-              : 'Salva la voce nel vault (cifrata)'
+              ? t('Compila prima i campi obbligatori (contrassegnati con *)')
+              : t('Salva la voce nel vault (cifrata)')
           }
         >
-          {busy ? 'Salvataggio…' : 'Salva'}
+          {busy ? t('Salvataggio…') : t('Salva')}
         </button>
       </div>
     </form>

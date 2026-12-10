@@ -3,6 +3,7 @@ import type { TrashSummary } from '../../core/api';
 import { typeDef } from '../../core/vault/types';
 import EntryIcon from './EntryIcon';
 import Icon from './Icon';
+import { useTranslation } from 'react-i18next';
 
 const DAY = 86_400_000;
 
@@ -20,6 +21,7 @@ export default function TrashList({
   onEmpty: () => void;
   onBack: () => void;
 }) {
+  const { t } = useTranslation();
   const [now] = useState(() => Date.now());
   const [confirmEmpty, setConfirmEmpty] = useState(false);
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -29,12 +31,16 @@ export default function TrashList({
         <button
           className="btn small"
           onClick={onBack}
-          data-tip="Esce dal Cestino e torna all’elenco delle voci"
+          data-tip={t('Esce dal Cestino e torna all’elenco delle voci')}
         >
-          <Icon name="back" size={14} /> Torna al Vault
+          <Icon name="back" size={14} /> {t('Torna al Vault')}
         </button>
-        <strong data-tip="Le voci eliminate restano qui 30 giorni: puoi ripristinarle, poi spariscono per sempre">
-          Cestino
+        <strong
+          data-tip={t(
+            'Le voci eliminate restano qui 30 giorni: puoi ripristinarle, poi spariscono per sempre',
+          )}
+        >
+          {t('Cestino')}
         </strong>
         <span className="spacer" />
         {confirmEmpty ? (
@@ -42,16 +48,16 @@ export default function TrashList({
             <button
               className="btn small ghost"
               onClick={() => setConfirmEmpty(false)}
-              data-tip="Annulla: il Cestino resta com’è"
+              data-tip={t('Annulla: il Cestino resta com’è')}
             >
-              No
+              {t('No')}
             </button>
             <button
               className="btn small danger"
               onClick={onEmpty}
-              data-tip="Elimina per sempre tutte le voci del Cestino. Non si può annullare."
+              data-tip={t('Elimina per sempre tutte le voci del Cestino. Non si può annullare.')}
             >
-              Elimina tutto
+              {t('Elimina tutto')}
             </button>
           </>
         ) : (
@@ -59,57 +65,63 @@ export default function TrashList({
             className="btn small ghost danger-text"
             onClick={() => setConfirmEmpty(true)}
             disabled={items.length === 0}
-            data-tip="Elimina definitivamente tutte le voci del Cestino (ti chiederà conferma)"
+            data-tip={t('Elimina definitivamente tutte le voci del Cestino (ti chiederà conferma)')}
           >
-            Svuota
+            {t('Svuota')}
           </button>
         )}
       </div>
       {items.length === 0 ? (
-        <p className="muted pad">Il cestino è vuoto. Le voci eliminate restano qui 30 giorni.</p>
+        <p className="muted pad">
+          {t('Il cestino è vuoto. Le voci eliminate restano qui 30 giorni.')}
+        </p>
       ) : (
-        <ul className="entry-list" aria-label="Cestino">
-          {items.map((t) => {
-            const days = Math.max(0, Math.ceil((t.purgeAt - now) / DAY));
+        <ul className="entry-list" aria-label={t('Cestino')}>
+          {items.map((item) => {
+            const days = Math.max(0, Math.ceil((item.purgeAt - now) / DAY));
             return (
-              <li key={t.id} className="trash-item">
-                <EntryIcon entry={t} />
+              <li key={item.id} className="trash-item">
+                <EntryIcon entry={item} />
                 <span className="entry-text">
-                  <strong>{t.name}</strong>
+                  <strong>{item.name}</strong>
                   <small>
-                    {typeDef(t.type).label} · eliminata definitivamente tra {days}{' '}
-                    {days === 1 ? 'giorno' : 'giorni'}
+                    {t(typeDef(item.type).label)} ·{' '}
+                    {days === 1
+                      ? t('eliminata definitivamente tra 1 giorno')
+                      : t('eliminata definitivamente tra {{n}} giorni', { n: days })}
                   </small>
                 </span>
-                {confirmId === t.id ? (
+                {confirmId === item.id ? (
                   <>
                     <button className="btn small ghost" onClick={() => setConfirmId(null)}>
-                      No
+                      {t('No')}
                     </button>
                     <button
                       className="btn small danger"
-                      onClick={() => onPurge(t.id)}
-                      data-tip="Conferma: elimina per sempre questa voce"
+                      onClick={() => onPurge(item.id)}
+                      data-tip={t('Conferma: elimina per sempre questa voce')}
                     >
-                      Elimina
+                      {t('Elimina')}
                     </button>
                   </>
                 ) : (
                   <>
                     <button
                       className="btn small"
-                      onClick={() => onRestore(t.id)}
-                      data-tip="Rimette la voce nell’elenco, com’era prima"
+                      onClick={() => onRestore(item.id)}
+                      data-tip={t('Rimette la voce nell’elenco, com’era prima')}
                     >
-                      Ripristina
+                      {t('Ripristina')}
                     </button>
                     <button
                       className="btn small ghost danger-text"
-                      onClick={() => setConfirmId(t.id)}
-                      data-tip="Elimina questa voce per sempre, senza aspettare i 30 giorni (ti chiederà conferma)"
-                      aria-label={`Elimina definitivamente ${t.name}`}
+                      onClick={() => setConfirmId(item.id)}
+                      data-tip={t(
+                        'Elimina questa voce per sempre, senza aspettare i 30 giorni (ti chiederà conferma)',
+                      )}
+                      aria-label={t('Elimina definitivamente {{name}}', { name: t.name })}
                     >
-                      Elimina
+                      {t('Elimina')}
                     </button>
                   </>
                 )}

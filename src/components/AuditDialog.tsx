@@ -4,6 +4,7 @@ import { OLD_YEARS, WEAK_BITS } from '../../core/audit';
 import { api, run } from '../lib/api';
 import DialogHead from './DialogHead';
 import Info from './Info';
+import { useTranslation, Trans } from 'react-i18next';
 
 /** Pannello di audit: solo segnalazioni, nessuna azione automatica. Ogni voce si apre per correggerla a mano. */
 export default function AuditDialog({
@@ -13,6 +14,7 @@ export default function AuditDialog({
   onOpen: (id: string) => void;
   onClose: () => void;
 }) {
+  const { t, i18n } = useTranslation();
   const [report, setReport] = useState<AuditReport | null>(null);
   const [error, setError] = useState('');
 
@@ -35,7 +37,7 @@ export default function AuditDialog({
     <button
       className="link"
       onClick={() => onOpen(id)}
-      data-tip="Apre la voce, così puoi correggerla"
+      data-tip={t('Apre la voce, così puoi correggerla')}
     >
       {name}
     </button>
@@ -54,24 +56,35 @@ export default function AuditDialog({
         aria-modal="true"
         aria-labelledby="audit-title"
       >
-        <DialogHead id="audit-title" title="Audit delle password" onClose={onClose} />
+        <DialogHead id="audit-title" title={t('Audit delle password')} onClose={onClose} />
         {error && <p className="error">{error}</p>}
-        {!report && !error && <p className="muted">Controllo in corso…</p>}
+        {!report && !error && <p className="muted">{t('Controllo in corso…')}</p>}
         {report && (
           <div className="audit">
             <p className="muted small-text">
-              Controllate {report.checked} voci con password. È solo una segnalazione: non viene
-              cambiato nulla.
+              <Trans
+                i18nKey={
+                  'Controllate {{checked}} voci con password. È solo una segnalazione: non viene cambiato nulla.'
+                }
+                defaults={
+                  'Controllate {{checked}} voci con password. È solo una segnalazione: non viene cambiato nulla.'
+                }
+                values={{ checked: report.checked }}
+              />
             </p>
-            {clean && <p>✓ Nessun problema trovato.</p>}
+            {clean && <p>{t('✓ Nessun problema trovato.')}</p>}
             {report.duplicates.length > 0 && (
               <section>
                 <h3>
-                  Password riutilizzate ({report.duplicates.length})
-                  <Info text="La stessa password usata su più siti: se ne scoprono una, possono entrare in tutti. Meglio una password diversa per ogni sito." />
+                  {t('Password riutilizzate ({{n}})', { n: report.duplicates.length })}
+                  <Info
+                    text={t(
+                      'La stessa password usata su più siti: se ne scoprono una, possono entrare in tutti. Meglio una password diversa per ogni sito.',
+                    )}
+                  />
                 </h3>
                 <p className="muted small-text">
-                  Se una viene scoperta, tutti questi account sono a rischio.
+                  {t('Se una viene scoperta, tutti questi account sono a rischio.')}
                 </p>
                 <ul>
                   {report.duplicates.map((g, i) => (
@@ -90,17 +103,31 @@ export default function AuditDialog({
             {report.weak.length > 0 && (
               <section>
                 <h3>
-                  Password deboli ({report.weak.length})
-                  <Info text="Password corte o prevedibili, facili da indovinare. Sostituiscile con una generata dal Generatore." />
+                  {t('Password deboli ({{n}})', { n: report.weak.length })}
+                  <Info
+                    text={t(
+                      'Password corte o prevedibili, facili da indovinare. Sostituiscile con una generata dal Generatore.',
+                    )}
+                  />
                 </h3>
                 <p className="muted small-text">
-                  Entropia stimata sotto {WEAK_BITS} bit, oppure password molto comune.
+                  <Trans
+                    i18nKey={
+                      'Entropia stimata sotto {{WEAK_BITS}} bit, oppure password molto comune.'
+                    }
+                    defaults={
+                      'Entropia stimata sotto {{WEAK_BITS}} bit, oppure password molto comune.'
+                    }
+                    values={{ WEAK_BITS }}
+                  />
                 </p>
                 <ul>
                   {report.weak.map((e) => (
                     <li key={e.id}>
                       {link(e.id, e.name)} —{' '}
-                      {e.reason === 'comune' ? 'password molto comune' : `~${e.bits} bit`}
+                      {e.reason === 'comune'
+                        ? t('password molto comune')
+                        : t('~{{bits}} bit', { bits: e.bits })}
                     </li>
                   ))}
                 </ul>
@@ -109,17 +136,35 @@ export default function AuditDialog({
             {report.old.length > 0 && (
               <section>
                 <h3>
-                  Password vecchie ({report.old.length})
-                  <Info text="Password che non cambi da molto tempo: conviene rinnovarle, soprattutto per banca ed email." />
+                  {t('Password vecchie ({{n}})', { n: report.old.length })}
+                  <Info
+                    text={t(
+                      'Password che non cambi da molto tempo: conviene rinnovarle, soprattutto per banca ed email.',
+                    )}
+                  />
                 </h3>
                 <p className="muted small-text">
-                  Non cambiate da oltre {OLD_YEARS} anni (per le voci senza data si usa quella di
-                  creazione).
+                  <Trans
+                    i18nKey={
+                      'Non cambiate da oltre {{OLD_YEARS}} anni (per le voci senza data si usa quella di creazione).'
+                    }
+                    defaults={
+                      'Non cambiate da oltre {{OLD_YEARS}} anni (per le voci senza data si usa quella di creazione).'
+                    }
+                    values={{ OLD_YEARS }}
+                  />
                 </p>
                 <ul>
                   {report.old.map((e) => (
                     <li key={e.id}>
-                      {link(e.id, e.name)} — {e.years.toLocaleString('it-IT')} anni
+                      <Trans
+                        i18nKey={'{{link}} — {{years}} anni'}
+                        defaults={'{{link}} — {{years}} anni'}
+                        values={{
+                          link: link(e.id, e.name),
+                          years: e.years.toLocaleString(i18n.language),
+                        }}
+                      />
                     </li>
                   ))}
                 </ul>
@@ -129,7 +174,7 @@ export default function AuditDialog({
         )}
         <div className="row end">
           <button className="btn ghost" onClick={onClose}>
-            Chiudi
+            {t('Chiudi')}
           </button>
         </div>
       </div>

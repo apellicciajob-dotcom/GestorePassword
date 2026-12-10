@@ -15,6 +15,7 @@ import {
   shell,
 } from 'electron';
 import path from 'node:path';
+import { tr } from '../core';
 import { FileSettingsStore, getCredentialName, legacyUserDataDir } from './config';
 import { cleanTemplate, createFilePort } from './files';
 import { registerIpc, type SenderEvent } from './ipc';
@@ -63,6 +64,7 @@ function createVaultService(): VaultService {
   return new VaultService({
     storage: new FileVaultStorage(dir),
     settings: new FileSettingsStore(dir),
+    locale: app.getLocale(),
     secondFactor: createSecondFactor({
       credentialName: () => getCredentialName(dir),
       getWindowHandle: () => mainWindow?.getNativeWindowHandle(),
@@ -75,12 +77,17 @@ function createVaultService(): VaultService {
           if (globalShortcut.register(accelerator, handler)) return { ok: true };
           return {
             ok: false,
-            message: `La scorciatoia ${accelerator} è già usata da un'altra applicazione. Scegline un'altra nelle Impostazioni.`,
+            message: tr(
+              "La scorciatoia {{key}} è già usata da un'altra applicazione. Scegline un'altra nelle Impostazioni.",
+              { key: accelerator },
+            ),
           };
         } catch {
           return {
             ok: false,
-            message: `La scorciatoia ${accelerator} non è valida su questo sistema.`,
+            message: tr('La scorciatoia {{key}} non è valida su questo sistema.', {
+              key: accelerator,
+            }),
           };
         }
       },
@@ -152,31 +159,32 @@ if (!app.requestSingleInstanceLock()) {
     }
   });
 
-  void app.whenReady().then(() => {
+  void app.whenReady().then(async () => {
     void cleanTemplate(); // resti di una sessione precedente (file che era ancora aperto in Excel)
     // Nega ogni richiesta di permessi (camera, microfono, geolocalizzazione, ecc.).
     session.defaultSession.setPermissionRequestHandler((_wc, _perm, callback) => callback(false));
     session.defaultSession.setPermissionCheckHandler(() => false);
 
+    const service = (vaultService = createVaultService());
+    await service.getLanguage(); // lingua scelta (anche prima dello sblocco): menu e finestre già tradotti
     // Menu minimo che mantiene copia/incolla/seleziona tutto funzionanti.
     Menu.setApplicationMenu(
       Menu.buildFromTemplate([
         {
-          label: 'Modifica',
+          label: tr('Modifica'),
           submenu: [
-            { role: 'undo', label: 'Annulla' },
-            { role: 'redo', label: 'Ripeti' },
+            { role: 'undo', label: tr('Annulla') },
+            { role: 'redo', label: tr('Ripeti') },
             { type: 'separator' },
-            { role: 'cut', label: 'Taglia' },
-            { role: 'copy', label: 'Copia' },
-            { role: 'paste', label: 'Incolla' },
-            { role: 'selectAll', label: 'Seleziona tutto' },
+            { role: 'cut', label: tr('Taglia') },
+            { role: 'copy', label: tr('Copia') },
+            { role: 'paste', label: tr('Incolla') },
+            { role: 'selectAll', label: tr('Seleziona tutto') },
           ],
         },
       ]),
     );
 
-    const service = (vaultService = createVaultService());
     registerIpc(
       service,
       isTrustedSender,

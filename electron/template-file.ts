@@ -5,6 +5,7 @@
  */
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { tr } from '../core';
 
 export const TEMPLATE_FILE_NAME = 'modello-importazione.csv';
 export const TEMPLATE_XLSX_FILE_NAME = 'modello-importazione.xlsx';
@@ -36,7 +37,10 @@ export async function openTemplateFile(
     return {
       opened: false,
       path: file,
-      message: `Non sono riuscito ad aprire il modello: forse nessun programma è associato a questo tipo di file. Il file si trova qui: ${file}`,
+      message: tr(
+        'Non sono riuscito ad aprire il modello: forse nessun programma è associato a questo tipo di file. Il file si trova qui: {{file}}',
+        { file },
+      ),
     };
   }
   return { opened: true, path: file };

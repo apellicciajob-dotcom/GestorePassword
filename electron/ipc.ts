@@ -6,7 +6,7 @@
  */
 import { app, ipcMain, type IpcMainInvokeEvent } from 'electron';
 import type { ApiResult, EntryInput, Settings } from '../core';
-import { csvTemplate } from '../core';
+import { csvTemplate, tr } from '../core';
 import { buildTemplateXlsx } from './xlsx';
 import { AppError, describeError } from './errors';
 import type { FilePort } from './files';
@@ -17,7 +17,7 @@ export type SenderEvent = Pick<IpcMainInvokeEvent, 'senderFrame'>;
 
 function str(v: unknown, label: string, max = 10_000): string {
   if (typeof v !== 'string' || v.length > max)
-    throw new AppError('INVALID_INPUT', `${label} non valido.`);
+    throw new AppError('INVALID_INPUT', tr('{{label}} non valido.', { label: tr(label) }));
   return v;
 }
 
@@ -34,7 +34,7 @@ export function registerIpc(
   const handle = <A extends unknown[], T>(channel: string, fn: (...args: A) => Promise<T> | T) =>
     ipcMain.handle(channel, async (event, ...args): Promise<ApiResult<T>> => {
       if (!isTrustedSender(event))
-        return { ok: false, code: 'FORBIDDEN', message: 'Richiesta non autorizzata.' };
+        return { ok: false, code: 'FORBIDDEN', message: tr('Richiesta non autorizzata.') };
       try {
         return { ok: true, data: await fn(...(args as A)) };
       } catch (e) {
@@ -64,7 +64,10 @@ export function registerIpc(
     return status();
   });
   handle('vault:unlockRecovery', async (pw: unknown, key: unknown) => {
-    await service.unlockWithRecovery(str(pw, 'Password', 1000), str(key, 'Recovery key', 200));
+    await service.unlockWithRecovery(
+      str(pw, tr('Password'), 1000),
+      str(key, tr('Recovery key'), 200),
+    );
     return status();
   });
   handle('vault:lock', () => {
@@ -116,7 +119,7 @@ export function registerIpc(
     files.saveCsv(
       'report-importazione.csv',
       service.importReport(),
-      'Salva il report degli errori',
+      tr('Salva il report degli errori'),
     ),
   );
   handle('import:template', () => files.saveCsv('modello-importazione.csv', csvTemplate()));
@@ -136,7 +139,7 @@ export function registerIpc(
     const saved = await files.saveCsv(
       'password-in-chiaro.csv',
       text,
-      'Salva il CSV delle password IN CHIARO',
+      tr('Salva il CSV delle password IN CHIARO'),
     );
     return { saved, count };
   });
@@ -162,6 +165,7 @@ export function registerIpc(
     await files.openWebSearch(str(text, 'Testo', 200));
     return null;
   });
+  handle('app:language', () => service.getLanguage());
   handle('settings:get', () => service.getSettings());
   handle('settings:set', (patch: unknown) => {
     if (!patch || typeof patch !== 'object')

@@ -8,6 +8,7 @@
  *  - l'ordine finale è rimescolato con Fisher-Yates (stessa fonte casuale).
  */
 import { VaultError } from './crypto/errors';
+import { tr } from './i18n';
 
 export interface GeneratorOptions {
   length: number;
@@ -70,7 +71,12 @@ export function activePools(o: GeneratorOptions): string[] {
 
 export function validateOptions(o: GeneratorOptions): void {
   if (!Number.isInteger(o.length) || o.length < MIN_LENGTH || o.length > MAX_LENGTH) {
-    throw bad(`La lunghezza deve essere un numero intero tra ${MIN_LENGTH} e ${MAX_LENGTH}.`);
+    throw bad(
+      tr('La lunghezza deve essere un numero intero tra {{min}} e {{max}}.', {
+        min: MIN_LENGTH,
+        max: MAX_LENGTH,
+      }),
+    );
   }
   const pools = activePools(o);
   if (pools.length === 0) throw bad('Seleziona almeno un tipo di caratteri.');

@@ -26,12 +26,13 @@ import MissingUrlDialog from '../components/MissingUrlDialog';
 import TrashList from '../components/TrashList';
 import Brand from '../components/Brand';
 import Icon from '../components/Icon';
-import { TYPE_HINTS } from '../../core/vault/hints';
+import { typeHint } from '../../core/vault/hints';
 import SecondFactorBadge from '../components/SecondFactorBadge';
 import SettingsDialog from '../components/SettingsDialog';
 import Toast from '../components/Toast';
 import { api, run } from '../lib/api';
 import { useActivityReporter } from '../lib/useActivity';
+import { Trans, useTranslation } from 'react-i18next';
 
 type Mode =
   | { kind: 'empty' }
@@ -49,6 +50,7 @@ export default function VaultScreen({
   /** `automatic` = bloccato dal sistema (inattività, blocco schermo), non dall'utente. */
   onLocked: (s: VaultStatus, automatic: boolean) => void;
 }) {
+  const { t } = useTranslation();
   useActivityReporter();
   const [entries, setEntries] = useState<EntrySummary[]>([]);
   const [query, setQuery] = useState('');
@@ -137,7 +139,7 @@ export default function VaultScreen({
     if (r.error !== undefined) return setFormError(r.error);
     await refresh();
     setMode({ kind: 'view', entry: r.data });
-    setToast('Voce salvata.');
+    setToast(t('Voce salvata.'));
   }
 
   const setSelectedReset = () => setMode({ kind: 'empty' });
@@ -148,7 +150,7 @@ export default function VaultScreen({
     if (r.error !== undefined) return setToast(r.error);
     setMode({ kind: 'empty' });
     await refresh();
-    setToast('Voce spostata nel cestino (recuperabile per 30 giorni).');
+    setToast(t('Voce spostata nel cestino (recuperabile per 30 giorni).'));
   }
 
   async function trashAction(action: 'restore' | 'purge' | 'empty', id = '') {
@@ -163,10 +165,10 @@ export default function VaultScreen({
     await refresh();
     setToast(
       action === 'restore'
-        ? 'Voce ripristinata.'
+        ? t('Voce ripristinata.')
         : action === 'purge'
-          ? 'Voce eliminata definitivamente.'
-          : 'Cestino svuotato.',
+          ? t('Voce eliminata definitivamente.')
+          : t('Cestino svuotato.'),
     );
   }
 
@@ -177,7 +179,7 @@ export default function VaultScreen({
     const r = await run(api.convertToMultiple(mode.entry.id));
     if (r.error !== undefined) return setToast(r.error);
     await refresh();
-    setToast('Convertita in Credenziali multiple: ora puoi aggiungere PIN e codici.');
+    setToast(t('Convertita in Credenziali multiple: ora puoi aggiungere PIN e codici.'));
     const full = await run(api.getEntryForEdit(r.data.id));
     if (full.error === undefined) {
       setFormError('');
@@ -199,7 +201,10 @@ export default function VaultScreen({
     const r = await run(api.copyField(mode.entry.id, key));
     if (r.error !== undefined) return setToast(r.error);
     setToast(
-      `${label} copiato. Verrà cancellato dagli appunti tra ${r.data.clearsInSeconds} secondi.`,
+      t('{{label}} copiato. Verrà cancellato dagli appunti tra {{clearsInSeconds}} secondi.', {
+        label,
+        clearsInSeconds: r.data.clearsInSeconds,
+      }),
     );
   }
 
@@ -215,7 +220,7 @@ export default function VaultScreen({
   function goHome() {
     if (
       (mode.kind === 'new' || mode.kind === 'edit') &&
-      !window.confirm('Tornare alla lista? Le modifiche non salvate andranno perse.')
+      !window.confirm(t('Tornare alla lista? Le modifiche non salvate andranno perse.'))
     )
       return;
     setShowTrash(false);
@@ -238,9 +243,9 @@ export default function VaultScreen({
           className="btn top home"
           onClick={goHome}
           aria-current={!showTrash ? 'page' : undefined}
-          data-tip="Torna alla lista principale delle voci, da qualsiasi schermata"
+          data-tip={t('Torna alla lista principale delle voci, da qualsiasi schermata')}
         >
-          <Icon name="home" /> Home
+          <Icon name="home" /> {t('Home')}
         </button>
         <SecondFactorBadge status={status.secondFactor} />
         <span className="spacer" />
@@ -248,64 +253,76 @@ export default function VaultScreen({
           className="btn top"
           onClick={() => setGenOpen((o) => !o)}
           aria-pressed={genOpen}
-          data-tip="Apre o chiude il pannello per creare password casuali o frasi di accesso sicure"
+          data-tip={t(
+            'Apre o chiude il pannello per creare password casuali o frasi di accesso sicure',
+          )}
         >
-          <Icon name="key" /> Generatore
+          <Icon name="key" /> {t('Generatore')}
         </button>
         <button
           className="btn top"
           onClick={() => setDataOpen(true)}
-          data-tip="Backup, ripristino, controllo delle password e importazione da CSV"
+          data-tip={t('Esporta e importa i dati, backup e ripristino, controllo delle password')}
         >
-          <Icon name="data" /> Dati
+          <Icon name="data" /> {t('Dati')}
         </button>
         <button
           className="btn top"
           onClick={() => setShowTrash((v) => !v)}
           aria-pressed={showTrash}
-          data-tip="Le voci eliminate restano nel Cestino per 30 giorni: da qui puoi ripristinarle"
+          data-tip={t(
+            'Le voci eliminate restano nel Cestino per 30 giorni: da qui puoi ripristinarle',
+          )}
         >
-          <Icon name="trash" /> Cestino{trash.length > 0 ? ` (${trash.length})` : ''}
+          <Icon name="trash" /> {t('Cestino')}
+          {trash.length > 0 ? ` (${trash.length})` : ''}
         </button>
         <button
           className="btn top"
           onClick={() => setSettingsOpen(true)}
-          data-tip="Blocco automatico, scorciatoia di blocco e avvisi di scadenza"
+          data-tip={t('Blocco automatico, scorciatoia di blocco e avvisi di scadenza')}
         >
-          <Icon name="settings" /> Impostazioni
+          <Icon name="settings" /> {t('Impostazioni')}
         </button>
         <button
           className="btn top lock"
           onClick={lock}
-          data-tip="Chiude subito il vault: per rientrare serve la master password"
+          data-tip={t('Chiude subito il vault: per rientrare serve la master password')}
         >
-          <Icon name="lock" /> Blocca ora
+          <Icon name="lock" /> {t('Blocca ora')}
         </button>
       </header>
       {shortcutProblem && (
         <div className="banner" role="alert">
           <div className="grow">
-            <strong>Scorciatoia di blocco non attiva.</strong> {shortcutProblem.message}{' '}
+            <strong>{t('Scorciatoia di blocco non attiva.')}</strong> {shortcutProblem.message}{' '}
             <button className="link" onClick={() => setSettingsOpen(true)}>
-              Cambia scorciatoia…
+              {t('Cambia scorciatoia…')}
             </button>
           </div>
           <button className="link btn small ghost" onClick={() => setShortcutProblem(null)}>
-            Nascondi
+            {t('Nascondi')}
           </button>
         </div>
       )}
       {missingUrl.length > 0 && !urlBannerHidden && (
         <div className="banner" role="status">
           <div className="grow">
-            Ci sono <strong>{missingUrl.length}</strong> {missingUrl.length === 1 ? 'sito' : 'siti'}{' '}
-            senza URL.{' '}
+            <Trans
+              i18nKey={
+                missingUrl.length === 1
+                  ? 'C’è <strong>1</strong> sito senza URL.'
+                  : 'Ci sono <strong>{{n}}</strong> siti senza URL.'
+              }
+              values={{ n: missingUrl.length }}
+              components={{ strong: <strong /> }}
+            />{' '}
             <button className="link" onClick={() => setUrlDialogOpen(true)}>
-              Risolvi…
+              {t('Risolvi…')}
             </button>
           </div>
           <button className="link btn small ghost" onClick={() => setUrlBannerHidden(true)}>
-            Nascondi
+            {t('Nascondi')}
           </button>
         </div>
       )}
@@ -314,8 +331,8 @@ export default function VaultScreen({
           <div className="grow">
             <strong>
               {reminders.some((r) => r.s.state === 'expired')
-                ? 'Scadenze da controllare'
-                : 'Scadenze in arrivo'}
+                ? t('Scadenze da controllare')
+                : t('Scadenze in arrivo')}
             </strong>
             <ul>
               {reminders.map(({ e, s }) => (
@@ -330,16 +347,20 @@ export default function VaultScreen({
                     {e.name}
                   </button>{' '}
                   {s.state === 'expired'
-                    ? `scaduta da ${-s.daysLeft} ${-s.daysLeft === 1 ? 'giorno' : 'giorni'}`
+                    ? -s.daysLeft === 1
+                      ? t('scaduta da 1 giorno')
+                      : t('scaduta da {{n}} giorni', { n: -s.daysLeft })
                     : s.daysLeft === 0
-                      ? 'scade oggi'
-                      : `scade tra ${s.daysLeft} ${s.daysLeft === 1 ? 'giorno' : 'giorni'}`}
+                      ? t('scade oggi')
+                      : s.daysLeft === 1
+                        ? t('scade tra 1 giorno')
+                        : t('scade tra {{n}} giorni', { n: s.daysLeft })}
                 </li>
               ))}
             </ul>
           </div>
           <button className="link btn small ghost" onClick={() => setBannerHidden(true)}>
-            Nascondi
+            {t('Nascondi')}
           </button>
         </div>
       )}
@@ -358,9 +379,11 @@ export default function VaultScreen({
               <div className="list-tools">
                 <input
                   type="search"
-                  placeholder="Cerca per nome, username, URL…"
-                  aria-label="Cerca"
-                  data-tip="Scrivi per filtrare subito l’elenco. Le password non vengono mai cercate."
+                  placeholder={t('Cerca per nome, username, URL…')}
+                  aria-label={t('Cerca')}
+                  data-tip={t(
+                    'Scrivi per filtrare subito l’elenco. Le password non vengono mai cercate.',
+                  )}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   autoFocus
@@ -371,25 +394,30 @@ export default function VaultScreen({
                     setFormError('');
                     setMode({ kind: 'pick' });
                   }}
-                  data-tip="Crea una nuova voce: scegli prima di che tipo (sito, PIN, nota sicura…)"
+                  data-tip={t(
+                    'Crea una nuova voce: scegli prima di che tipo (sito, PIN, nota sicura…)',
+                  )}
                 >
-                  <Icon name="plus" size={16} /> Nuova
+                  <Icon name="plus" size={16} /> {t('Nuova')}
                 </button>
               </div>
-              <div className="type-filter" role="group" aria-label="Filtra per tipo">
-                {(['all', ...TYPES.map((t) => t.type)] as const).map((t) => (
+              <div className="type-filter" role="group" aria-label={t('Filtra per tipo')}>
+                {(['all', ...TYPES.map((x) => x.type)] as const).map((ty) => (
                   <button
-                    key={t}
-                    className={`chip ${typeFilter === t ? 'on' : ''}`}
-                    onClick={() => setTypeFilter(t)}
-                    aria-pressed={typeFilter === t}
+                    key={ty}
+                    className={`chip ${typeFilter === ty ? 'on' : ''}`}
+                    onClick={() => setTypeFilter(ty)}
+                    aria-pressed={typeFilter === ty}
                     data-tip={
-                      t === 'all'
-                        ? 'Mostra voci di ogni tipo'
-                        : `Solo: ${typeDef(t).label}. ${TYPE_HINTS[t]}`
+                      ty === 'all'
+                        ? t('Mostra voci di ogni tipo')
+                        : t('Solo: {{label}}. {{hint}}', {
+                            label: t(typeDef(ty).label),
+                            hint: typeHint(ty),
+                          })
                     }
                   >
-                    {t === 'all' ? 'Tutti' : typeDef(t).label}
+                    {ty === 'all' ? t('Tutti') : t(typeDef(ty).label)}
                   </button>
                 ))}
               </div>
@@ -406,11 +434,18 @@ export default function VaultScreen({
           {mode.kind === 'empty' && (
             <div className="empty-state">
               <Brand large />
-              <h2>Il tuo vault è al sicuro</h2>
+              <h2>{t('Il tuo vault è al sicuro')}</h2>
               <p className="muted">
                 {entries.length === 0
-                  ? 'Non hai ancora salvato nulla: crea la tua prima voce.'
-                  : `${entries.length} ${entries.length === 1 ? 'voce salvata' : 'voci salvate'}. Seleziona una voce a sinistra oppure creane una nuova.`}
+                  ? t('Non hai ancora salvato nulla: crea la tua prima voce.')
+                  : entries.length === 1
+                    ? t('1 voce salvata. Seleziona una voce a sinistra oppure creane una nuova.')
+                    : t(
+                        '{{n}} voci salvate. Seleziona una voce a sinistra oppure creane una nuova.',
+                        {
+                          n: entries.length,
+                        },
+                      )}
               </p>
               <button
                 className="btn primary"
@@ -418,9 +453,11 @@ export default function VaultScreen({
                   setFormError('');
                   setMode({ kind: 'pick' });
                 }}
-                data-tip="Crea una nuova voce: scegli prima di che tipo (sito, PIN, nota sicura…)"
+                data-tip={t(
+                  'Crea una nuova voce: scegli prima di che tipo (sito, PIN, nota sicura…)',
+                )}
               >
-                <Icon name="plus" size={16} /> Nuova voce
+                <Icon name="plus" size={16} /> {t('Nuova voce')}
               </button>
             </div>
           )}
@@ -437,23 +474,23 @@ export default function VaultScreen({
           )}
           {mode.kind === 'pick' && (
             <div className="detail">
-              <h2>Che cosa vuoi salvare?</h2>
+              <h2>{t('Che cosa vuoi salvare?')}</h2>
               <p className="muted small-text">
-                Scegli il tipo di voce: cambia i campi che ti vengono chiesti.
+                {t('Scegli il tipo di voce: cambia i campi che ti vengono chiesti.')}
               </p>
               <div className="type-grid">
-                {TYPES.map((t) => (
+                {TYPES.map((ty) => (
                   <button
-                    key={t.type}
+                    key={ty.type}
                     className="type-card"
                     onClick={() => {
                       setFormError('');
-                      setMode({ kind: 'new', type: t.type });
+                      setMode({ kind: 'new', type: ty.type });
                     }}
-                    data-tip={TYPE_HINTS[t.type]}
+                    data-tip={typeHint(ty.type)}
                   >
-                    <strong>{t.label}</strong>
-                    <small>{t.description}</small>
+                    <strong>{t(ty.label)}</strong>
+                    <small>{t(ty.description)}</small>
                   </button>
                 ))}
               </div>
@@ -461,9 +498,9 @@ export default function VaultScreen({
                 <button
                   className="btn ghost"
                   onClick={() => setMode({ kind: 'empty' })}
-                  data-tip="Torna indietro senza creare nulla"
+                  data-tip={t('Torna indietro senza creare nulla')}
                 >
-                  Annulla
+                  {t('Annulla')}
                 </button>
               </div>
             </div>
@@ -492,7 +529,7 @@ export default function VaultScreen({
             }
             onUse={(value) => {
               setSuggested((s) => ({ value, id: s.id + 1 }));
-              setToast('Password inserita nel modulo (non ancora salvata).');
+              setToast(t('Password inserita nel modulo (non ancora salvata).'));
             }}
             onNotify={setToast}
             onClose={() => setGenOpen(false)}
@@ -526,7 +563,9 @@ export default function VaultScreen({
           }}
           onApplied={(n) => {
             setUrlDialogOpen(false);
-            setToast(`URL aggiunto a ${n} ${n === 1 ? 'voce' : 'voci'}.`);
+            setToast(
+              n === 1 ? t('URL aggiunto a 1 voce.') : t('URL aggiunto a {{n}} voci.', { n }),
+            );
             void refresh();
           }}
         />

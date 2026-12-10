@@ -14,6 +14,7 @@ export * from './passphrase';
 export { WORDLIST_IT } from './wordlist-it';
 export * from './csv';
 export * from './csv-cell';
+export * from './i18n';
 export * from './export-csv';
 export * from './import-report';
 export * from './strength';

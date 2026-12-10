@@ -11,6 +11,8 @@ import { api, run } from '../lib/api';
 import Info from './Info';
 import PassphraseGenerator from './PassphraseGenerator';
 import StrengthMeter from './StrengthMeter';
+import { useTranslation } from 'react-i18next';
+import { msg } from '../../core/i18n';
 
 const STORAGE_KEY = 'vp.generator.options'; // preferenze non sensibili (mai le password)
 
@@ -58,6 +60,7 @@ export default function GeneratorPanel({
   onNotify: (message: string) => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const [options, setOptions] = useState<GeneratorOptions>(loadOptions);
   const [password, setPassword] = useState(() => generatePassword(options));
   const [mode, setMode] = useState<'password' | 'passphrase'>('password');
@@ -78,7 +81,9 @@ export default function GeneratorPanel({
     onNotify(
       r.error !== undefined
         ? r.error
-        : `Password copiata. Verrà cancellata dagli appunti tra ${r.data.clearsInSeconds} secondi.`,
+        : t('Password copiata. Verrà cancellata dagli appunti tra {{clearsInSeconds}} secondi.', {
+            clearsInSeconds: r.data.clearsInSeconds,
+          }),
     );
   }
 
@@ -93,25 +98,25 @@ export default function GeneratorPanel({
         disabled={options[key] && activeCount === 1} // almeno una classe deve restare attiva
         onChange={(e) => change({ [key]: e.target.checked })}
       />
-      {label}
+      {t(label)}
     </label>
   );
 
   return (
-    <aside className="generator" aria-label="Generatore di password">
+    <aside className="generator" aria-label={t('Generatore di password')}>
       <div className="row between">
-        <h2>Generatore</h2>
+        <h2>{t('Generatore')}</h2>
         <button
           className="btn ghost small"
           onClick={onClose}
-          aria-label="Chiudi il generatore"
-          data-tip="Nasconde il pannello del generatore"
+          aria-label={t('Chiudi il generatore')}
+          data-tip={t('Nasconde il pannello del generatore')}
         >
-          Chiudi
+          {t('Chiudi')}
         </button>
       </div>
 
-      <div className="type-filter tabs" role="tablist" aria-label="Tipo di generatore">
+      <div className="type-filter tabs" role="tablist" aria-label={t('Tipo di generatore')}>
         {(['password', 'passphrase'] as const).map((m) => (
           <button
             key={m}
@@ -120,12 +125,16 @@ export default function GeneratorPanel({
             className={`chip ${mode === m ? 'on' : ''}`}
             data-tip={
               m === 'password'
-                ? 'Sequenza casuale di lettere, numeri e simboli: la più sicura, ma difficile da ricordare'
-                : 'Più parole italiane casuali: facile da ricordare e da digitare, ottima come master password'
+                ? t(
+                    'Sequenza casuale di lettere, numeri e simboli: la più sicura, ma difficile da ricordare',
+                  )
+                : t(
+                    'Più parole italiane casuali: facile da ricordare e da digitare, ottima come master password',
+                  )
             }
             onClick={() => setMode(m)}
           >
-            {m === 'password' ? 'Password casuale' : 'Passphrase'}
+            {m === 'password' ? t('Password casuale') : t('Passphrase')}
           </button>
         ))}
       </div>
@@ -142,16 +151,16 @@ export default function GeneratorPanel({
             <button
               className="btn primary"
               onClick={() => setPassword(generatePassword(options))}
-              data-tip="Crea una nuova password casuale con le opzioni scelte sotto"
+              data-tip={t('Crea una nuova password casuale con le opzioni scelte sotto')}
             >
-              Genera
+              {t('Genera')}
             </button>
             <button
               className="btn"
               onClick={copy}
-              data-tip="Copia la password negli appunti (verrà cancellata in automatico)"
+              data-tip={t('Copia la password negli appunti (verrà cancellata in automatico)')}
             >
-              Copia
+              {t('Copia')}
             </button>
             <button
               className="btn"
@@ -159,24 +168,30 @@ export default function GeneratorPanel({
               disabled={!canUse}
               data-tip={
                 canUse
-                  ? 'Inserisce questa password nel modulo aperto (poi ricordati di salvare)'
-                  : 'Prima apri una voce in modifica o creane una nuova: poi potrai inserire qui la password'
+                  ? t('Inserisce questa password nel modulo aperto (poi ricordati di salvare)')
+                  : t(
+                      'Prima apri una voce in modifica o creane una nuova: poi potrai inserire qui la password',
+                    )
               }
             >
-              Usa questa
+              {t('Usa questa')}
             </button>
           </div>
 
           <div className="field">
             <label htmlFor="g-len">
-              Lunghezza: <strong>{options.length}</strong>
-              <Info text="Più è lunga, più è sicura. Per un account importante usa almeno 16 caratteri." />
+              {t('Lunghezza:')} <strong>{options.length}</strong>
+              <Info
+                text={t(
+                  'Più è lunga, più è sicura. Per un account importante usa almeno 16 caratteri.',
+                )}
+              />
             </label>
             <div className="input-group">
               <input
                 id="g-len"
                 type="range"
-                data-tip="Trascina per scegliere la lunghezza"
+                data-tip={t('Trascina per scegliere la lunghezza')}
                 min={MIN_LENGTH}
                 max={MAX_LENGTH}
                 value={options.length}
@@ -188,7 +203,7 @@ export default function GeneratorPanel({
                 min={MIN_LENGTH}
                 max={MAX_LENGTH}
                 value={options.length}
-                aria-label="Lunghezza (numero)"
+                aria-label={t('Lunghezza (numero)')}
                 onChange={(e) => {
                   const n = Math.round(Number(e.target.value));
                   if (n >= MIN_LENGTH && n <= MAX_LENGTH) change({ length: n });
@@ -196,24 +211,26 @@ export default function GeneratorPanel({
               />
             </div>
           </div>
-          {toggle('upper', 'Maiuscole (A-Z)', 'Include lettere maiuscole')}
-          {toggle('lower', 'Minuscole (a-z)', 'Include lettere minuscole')}
-          {toggle('digits', 'Numeri (0-9)', 'Include cifre da 0 a 9')}
+          {toggle('upper', msg('Maiuscole (A-Z)'), t('Include lettere maiuscole'))}
+          {toggle('lower', msg('Minuscole (a-z)'), t('Include lettere minuscole'))}
+          {toggle('digits', msg('Numeri (0-9)'), t('Include cifre da 0 a 9'))}
           {toggle(
             'symbols',
-            'Simboli (!@#$…)',
-            'Include simboli: rendono la password più robusta, ma alcuni siti non li accettano',
+            msg('Simboli (!@#$…)'),
+            t('Include simboli: rendono la password più robusta, ma alcuni siti non li accettano'),
           )}
           <label
             className="check compact"
-            data-tip="Toglie i caratteri che si confondono a occhio (I, l, 1, |, O, 0, o): utile se devi ricopiare la password a mano"
+            data-tip={t(
+              'Toglie i caratteri che si confondono a occhio (I, l, 1, |, O, 0, o): utile se devi ricopiare la password a mano',
+            )}
           >
             <input
               type="checkbox"
               checked={options.excludeAmbiguous}
               onChange={(e) => change({ excludeAmbiguous: e.target.checked })}
             />
-            Escludi caratteri ambigui (I l 1 | O 0 o)
+            {t('Escludi caratteri ambigui (I l 1 | O 0 o)')}
           </label>
         </>
       )}

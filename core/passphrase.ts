@@ -4,6 +4,7 @@
  * La maiuscola iniziale e il separatore non aggiungono entropia e non vengono contati.
  */
 import { VaultError } from './crypto/errors';
+import { tr } from './i18n';
 import { randomInt } from './generator';
 
 export const PASSPHRASE_MIN_WORDS = 4;
@@ -37,7 +38,12 @@ function validate(o: PassphraseOptions, listSize: number): void {
     o.words < PASSPHRASE_MIN_WORDS ||
     o.words > PASSPHRASE_MAX_WORDS
   ) {
-    throw bad(`Le parole devono essere tra ${PASSPHRASE_MIN_WORDS} e ${PASSPHRASE_MAX_WORDS}.`);
+    throw bad(
+      tr('Le parole devono essere tra {{min}} e {{max}}.', {
+        min: PASSPHRASE_MIN_WORDS,
+        max: PASSPHRASE_MAX_WORDS,
+      }),
+    );
   }
   if (
     typeof o.separator !== 'string' ||

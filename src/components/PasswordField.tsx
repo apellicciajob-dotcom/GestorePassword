@@ -1,10 +1,12 @@
 import { useState, type InputHTMLAttributes } from 'react';
 import Info from './Info';
+import { useTranslation } from 'react-i18next';
 
 /** Campo password con pulsante mostra/nascondi. Il copia-incolla funziona normalmente. */
 export default function PasswordField(
   props: InputHTMLAttributes<HTMLInputElement> & { label: string; tip?: string },
 ) {
+  const { t } = useTranslation();
   const { label, id, tip, ...rest } = props;
   const [visible, setVisible] = useState(false);
   return (
@@ -27,11 +29,11 @@ export default function PasswordField(
           onClick={() => setVisible((v) => !v)}
           data-tip={
             visible
-              ? 'Nasconde di nuovo il testo'
-              : 'Mostra il testo digitato (attenzione a chi guarda lo schermo)'
+              ? t('Nasconde di nuovo il testo')
+              : t('Mostra il testo digitato (attenzione a chi guarda lo schermo)')
           }
         >
-          {visible ? 'Nascondi' : 'Mostra'}
+          {visible ? t('Nascondi') : t('Mostra')}
         </button>
       </div>
     </div>

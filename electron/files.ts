@@ -1,6 +1,7 @@
 /** Finestre di selezione file e apertura del browser: tutto nel processo main, mai nel renderer. */
 import { app, dialog, shell, type BrowserWindow } from 'electron';
-import { BACKUP_EXTENSION } from '../core';
+import { BACKUP_EXTENSION, tr } from '../core';
+import { AppError } from './errors';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { resolveBackupStart } from './backup-dir';
@@ -45,9 +46,9 @@ export function createFilePort(getWindow: () => BrowserWindow | null): FilePort 
     async pickCsv() {
       const win = getWindow();
       const options = {
-        title: 'Importa da CSV o Excel',
+        title: tr('Importa da CSV o Excel'),
         properties: ['openFile' as const],
-        filters: [{ name: 'File CSV o Excel', extensions: ['csv', 'txt', 'xlsx'] }],
+        filters: [{ name: tr('File CSV o Excel'), extensions: ['csv', 'txt', 'xlsx'] }],
       };
       const r = win
         ? await dialog.showOpenDialog(win, options)
@@ -55,19 +56,20 @@ export function createFilePort(getWindow: () => BrowserWindow | null): FilePort 
       const file = r.filePaths[0];
       if (r.canceled || !file) return null;
       const stat = await fs.stat(file);
-      if (stat.size > MAX_CSV_BYTES) throw new Error('File troppo grande (massimo 10 MB).');
+      if (stat.size > MAX_CSV_BYTES)
+        throw new AppError('INVALID_INPUT', 'File troppo grande (massimo 10 MB).');
       const name = path.basename(file);
       if (file.toLowerCase().endsWith('.xlsx')) {
         return { name, text: xlsxToCsvText(new Uint8Array(await fs.readFile(file))) };
       }
       return { name, text: await fs.readFile(file, 'utf8') };
     },
-    async saveCsv(defaultName, text, title = 'Salva il modello CSV') {
+    async saveCsv(defaultName, text, title = tr('Salva il modello CSV')) {
       const win = getWindow();
       const options = {
         title,
         defaultPath: defaultName,
-        filters: [{ name: 'File CSV', extensions: ['csv'] }],
+        filters: [{ name: tr('File CSV'), extensions: ['csv'] }],
       };
       const r = win
         ? await dialog.showSaveDialog(win, options)
@@ -82,7 +84,7 @@ export function createFilePort(getWindow: () => BrowserWindow | null): FilePort 
     async pickFolder(startDir) {
       const win = getWindow();
       const options = {
-        title: 'Scegli la cartella predefinita per i backup',
+        title: tr('Scegli la cartella predefinita per i backup'),
         defaultPath: startDir || app.getPath('downloads'),
         properties: ['openDirectory' as const, 'createDirectory' as const],
       };
@@ -100,10 +102,13 @@ export function createFilePort(getWindow: () => BrowserWindow | null): FilePort 
         // si chiede solo cosa fare per questa volta.
         const note = {
           type: 'warning' as const,
-          title: 'Cartella dei backup non raggiungibile',
-          message: 'La cartella predefinita per i backup non è raggiungibile.',
-          detail: `${start.missing}\n\nPotrebbe essere un NAS spento o non collegato, o un disco rimosso. La cartella predefinita resta memorizzata: la prossima volta, se sarà di nuovo raggiungibile, verrà usata di nuovo.\n\nVuoi usare la cartella Download per questa volta?`,
-          buttons: ['Usa Download questa volta', 'Scegli un’altra cartella', 'Annulla'],
+          title: tr('Cartella dei backup non raggiungibile'),
+          message: tr('La cartella predefinita per i backup non è raggiungibile.'),
+          detail: tr(
+            '{{path}}\n\nPotrebbe essere un NAS spento o non collegato, o un disco rimosso. La cartella predefinita resta memorizzata: la prossima volta, se sarà di nuovo raggiungibile, verrà usata di nuovo.\n\nVuoi usare la cartella Download per questa volta?',
+            { path: start.missing },
+          ),
+          buttons: [tr('Usa Download questa volta'), tr('Scegli un’altra cartella'), tr('Annulla')],
           defaultId: 0,
           cancelId: 2,
         };
@@ -114,10 +119,10 @@ export function createFilePort(getWindow: () => BrowserWindow | null): FilePort 
         if (choice.response === 0) start.dir = downloads;
       }
       const options = {
-        title: 'Salva il backup cifrato',
+        title: tr('Salva il backup cifrato'),
         defaultPath: path.join(start.dir, defaultName),
-        buttonLabel: 'Salva backup',
-        filters: [{ name: 'Backup ApexVault Advance', extensions: [BACKUP_EXTENSION] }],
+        buttonLabel: tr('Salva backup'),
+        filters: [{ name: tr('Backup ApexVault Advance'), extensions: [BACKUP_EXTENSION] }],
         properties: ['showOverwriteConfirmation' as const, 'createDirectory' as const],
       };
       const r = win
@@ -133,7 +138,10 @@ export function createFilePort(getWindow: () => BrowserWindow | null): FilePort 
         await fs.writeFile(tmp, bytes);
         const back = await fs.readFile(tmp);
         if (back.length !== bytes.length || !back.equals(Buffer.from(bytes))) {
-          throw new Error('Il file scritto non coincide: controlla la cartella di destinazione.');
+          throw new AppError(
+            'INVALID_INPUT',
+            'Il file scritto non coincide: controlla la cartella di destinazione.',
+          );
         }
         await fs.rename(tmp, target);
       } catch (e) {
@@ -145,11 +153,11 @@ export function createFilePort(getWindow: () => BrowserWindow | null): FilePort 
     async pickBackup() {
       const win = getWindow();
       const options = {
-        title: 'Scegli il backup da ripristinare',
+        title: tr('Scegli il backup da ripristinare'),
         properties: ['openFile' as const],
         filters: [
-          { name: 'Backup ApexVault Advance', extensions: [BACKUP_EXTENSION] },
-          { name: 'Tutti i file', extensions: ['*'] },
+          { name: tr('Backup ApexVault Advance'), extensions: [BACKUP_EXTENSION] },
+          { name: tr('Tutti i file'), extensions: ['*'] },
         ],
       };
       const r = win
@@ -158,7 +166,7 @@ export function createFilePort(getWindow: () => BrowserWindow | null): FilePort 
       const file = r.filePaths[0];
       if (r.canceled || !file) return null;
       const stat = await fs.stat(file);
-      if (stat.size > MAX_BACKUP_BYTES) throw new Error('File troppo grande.');
+      if (stat.size > MAX_BACKUP_BYTES) throw new AppError('INVALID_INPUT', 'File troppo grande.');
       return { name: path.basename(file), bytes: new Uint8Array(await fs.readFile(file)) };
     },
     async openWebSearch(text) {

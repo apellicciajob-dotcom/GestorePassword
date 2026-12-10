@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react';
 import type { ImportPreview } from '../../core/api';
-import { CSV_TEMPLATE_EXAMPLE, CSV_TEMPLATE_HEADERS } from '../../core/csv';
+import { templateExample, templateHeaders } from '../../core/csv';
 import { api, run } from '../lib/api';
 import DialogHead from './DialogHead';
 import Icon from './Icon';
+import { useTranslation, Trans } from 'react-i18next';
+import { msg } from '../../core/i18n';
 
-const COLUMN_HELP: Record<string, string> = {
-  Nome: 'Come vuoi chiamare la voce nell’elenco. Se vuoto si usa il sito dell’URL.',
-  URL: 'Indirizzo del sito (facoltativo).',
-  Username: 'Nome utente o email (facoltativo).',
-  Password: 'Obbligatoria: senza password la riga non viene importata.',
-  Note: 'Testo libero (facoltativo).',
-};
+/** Aiuto di ogni colonna del modello, nell'ordine delle colonne (nome, URL, username, password, note). */
+const COLUMN_HELP = [
+  msg('Come vuoi chiamare la voce nell’elenco. Se vuoto si usa il sito dell’URL.'),
+  msg('Indirizzo del sito (facoltativo).'),
+  msg('Nome utente o email (facoltativo).'),
+  msg('Obbligatoria: senza password la riga non viene importata.'),
+  msg('Testo libero (facoltativo).'),
+];
 
 /** Importazione da CSV o Excel (Chrome, Edge, Firefox, o il nostro modello) con anteprima prima di scrivere nel vault. */
 export default function ImportDialog({
@@ -21,6 +24,7 @@ export default function ImportDialog({
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
+  const { t } = useTranslation();
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [imported, setImported] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -53,7 +57,7 @@ export default function ImportDialog({
     setError('');
     const r = await run(api.saveCsvTemplate());
     if (r.error !== undefined) return setError(r.error);
-    if (r.data) setInfo('Modello salvato. Compilalo (una riga per voce) e importalo da qui.');
+    if (r.data) setInfo(t('Modello salvato. Compilalo (una riga per voce) e importalo da qui.'));
   }
 
   async function openTemplate() {
@@ -63,9 +67,11 @@ export default function ImportDialog({
     if (r.error !== undefined) return setError(r.error);
     if (r.data.opened)
       setInfo(
-        'Modello aperto. Compilalo, salvalo (va bene anche come .xlsx) e poi importalo da qui. Il file temporaneo viene cancellato alla chiusura dell’app.',
+        t(
+          'Modello aperto. Compilalo, salvalo (va bene anche come .xlsx) e poi importalo da qui. Il file temporaneo viene cancellato alla chiusura dell’app.',
+        ),
       );
-    else setError(r.data.message ?? `Apri il file a mano: ${r.data.path}`);
+    else setError(r.data.message ?? t('Apri il file a mano: {{path}}', { path: r.data.path }));
   }
 
   async function saveReport() {
@@ -75,7 +81,7 @@ export default function ImportDialog({
     if (r.error !== undefined) return setError(r.error);
     if (r.data)
       setInfo(
-        'Report salvato. Aprilo con Excel: ogni riga dice cosa correggere nel file originale.',
+        t('Report salvato. Aprilo con Excel: ogni riga dice cosa correggere nel file originale.'),
       );
   }
 
@@ -87,7 +93,7 @@ export default function ImportDialog({
     setBusy(false);
     if (r.error !== undefined) return setError(r.error);
     setImported(r.data.imported);
-    onDone(`Importate ${r.data.imported} voci.`);
+    onDone(t('Importate {{imported}} voci.', { imported: r.data.imported }));
   }
 
   const reportButton = (label: string) =>
@@ -96,7 +102,9 @@ export default function ImportDialog({
       <button
         className="btn"
         onClick={saveReport}
-        data-tip="Salva un file con il numero di ogni riga non importata, il motivo e cosa correggere. Non contiene password né note."
+        data-tip={t(
+          'Salva un file con il numero di ogni riga non importata, il motivo e cosa correggere. Non contiene password né note.',
+        )}
       >
         <Icon name="copy" size={16} /> {label}
       </button>
@@ -116,87 +124,103 @@ export default function ImportDialog({
       >
         <DialogHead
           id="import-title"
-          title={imported === null ? 'Importa da CSV o Excel' : 'Importazione completata'}
+          title={imported === null ? t('Importa da CSV o Excel') : t('Importazione completata')}
           onClose={close}
           disabled={busy}
         />
         {imported !== null && preview ? (
           <>
             <p className="import-result">
-              <strong>{imported}</strong> {imported === 1 ? 'voce importata' : 'voci importate'} nel
-              vault.
+              <Trans
+                i18nKey={
+                  imported === 1
+                    ? '<strong>1</strong> voce importata nel vault.'
+                    : '<strong>{{n}}</strong> voci importate nel vault.'
+                }
+                values={{ n: imported }}
+                components={{ strong: <strong /> }}
+              />
             </p>
             {preview.reportRows > 0 ? (
               <div className="notice">
-                <strong>{preview.reportRows}</strong>{' '}
-                {preview.reportRows === 1
-                  ? 'riga non è stata importata'
-                  : 'righe non sono state importate'}{' '}
-                ({preview.rejected.length} da correggere, {preview.duplicates} già presenti).
-                Scarica il report per sapere quali sono e perché, poi correggi il file originale e
-                importalo di nuovo.
+                <Trans
+                  i18nKey={
+                    preview.reportRows === 1
+                      ? '<strong>1</strong> riga non è stata importata ({{fix}} da correggere, {{dup}} già presenti). Scarica il report per sapere quali sono e perché, poi correggi il file originale e importalo di nuovo.'
+                      : '<strong>{{n}}</strong> righe non sono state importate ({{fix}} da correggere, {{dup}} già presenti). Scarica il report per sapere quali sono e perché, poi correggi il file originale e importalo di nuovo.'
+                  }
+                  values={{
+                    n: preview.reportRows,
+                    fix: preview.rejected.length,
+                    dup: preview.duplicates,
+                  }}
+                  components={{ strong: <strong /> }}
+                />
               </div>
             ) : (
-              <p className="muted">Nessuna riga scartata.</p>
+              <p className="muted">{t('Nessuna riga scartata.')}</p>
             )}
             {error && <p className="error">{error}</p>}
             {info && <p className="muted">{info}</p>}
             <div className="row end">
-              {reportButton('Scarica il report degli errori')}
+              {reportButton(t('Scarica il report degli errori'))}
               <button className="btn primary" onClick={close}>
-                Chiudi
+                {t('Chiudi')}
               </button>
             </div>
           </>
         ) : !preview ? (
           <>
-            <section className="import-main" aria-label="Importa il tuo file">
-              <h3>Importa il tuo file</h3>
+            <section className="import-main" aria-label={t('Importa il tuo file')}>
+              <h3>{t('Importa il tuo file')}</h3>
               <p className="muted">
-                Scegli il file esportato da Chrome, Edge o Firefox, oppure il modello compilato (CSV
-                o Excel .xlsx). Prima di importare vedrai un riepilogo: nulla viene salvato finché
-                non confermi.
+                {t(
+                  'Scegli il file esportato da Chrome, Edge o Firefox, oppure il modello compilato (CSV o Excel .xlsx). Prima di importare vedrai un riepilogo: nulla viene salvato finché non confermi.',
+                )}
               </p>
               <button
                 className="btn primary big"
                 onClick={pick}
                 disabled={busy}
-                data-tip="Sceglie il file CSV o Excel da importare. Vedrai un riepilogo prima che venga salvato qualcosa."
+                data-tip={t(
+                  'Sceglie il file CSV o Excel da importare. Vedrai un riepilogo prima che venga salvato qualcosa.',
+                )}
               >
-                <Icon name="plus" size={20} /> Scegli file…
+                <Icon name="plus" size={20} /> {t('Scegli file…')}
               </button>
               <p className="muted small-text">
-                Il file contiene le password in chiaro: dopo l&apos;importazione eliminalo (anche
-                dal Cestino) e, se possibile, svuota il cestino di Windows. Su un SSD
-                l&apos;eliminazione non è sicura al 100%.
+                {t(
+                  "Il file contiene le password in chiaro: dopo l'importazione eliminalo (anche dal Cestino) e, se possibile, svuota il cestino di Windows. Su un SSD l'eliminazione non è sicura al 100%.",
+                )}
               </p>
             </section>
             {error && <p className="error">{error}</p>}
             {info && <p className="muted">{info}</p>}
             <section
               className="template-box"
-              aria-label="Non hai ancora un file? Scarica il modello"
+              aria-label={t('Non hai ancora un file? Scarica il modello')}
             >
-              <h3>Non hai ancora un file? Scarica il modello</h3>
+              <h3>{t('Non hai ancora un file? Scarica il modello')}</h3>
               <p className="muted small-text">
-                Una riga per ogni voce, sotto l’intestazione. Apri il file con Excel o il Blocco
-                note.
+                {t(
+                  'Una riga per ogni voce, sotto l’intestazione. Apri il file con Excel o il Blocco note.',
+                )}
               </p>
               <div className="table-wrap">
                 <table className="csv-preview">
                   <thead>
                     <tr>
-                      {CSV_TEMPLATE_HEADERS.map((h) => (
-                        <th key={h} scope="col" data-tip={COLUMN_HELP[h]}>
+                      {templateHeaders().map((h, i) => (
+                        <th key={h} scope="col" data-tip={t(COLUMN_HELP[i] ?? '')}>
                           {h}
-                          {h === 'Password' && <span aria-hidden="true"> *</span>}
+                          {i === 3 && <span aria-hidden="true"> *</span>}
                         </th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
-                      {CSV_TEMPLATE_EXAMPLE.map((c, i) => (
+                      {templateExample().map((c, i) => (
                         <td key={i}>{c}</td>
                       ))}
                     </tr>
@@ -205,30 +229,57 @@ export default function ImportDialog({
               </div>
               <ul className="small-text muted template-notes">
                 <li>
-                  <strong>Password</strong> è obbligatoria: le righe senza password vengono saltate.
+                  <Trans
+                    i18nKey={
+                      '<strong>Password</strong> è obbligatoria: le righe senza password vengono saltate.'
+                    }
+                    defaults={
+                      '<strong>Password</strong> è obbligatoria: le righe senza password vengono saltate.'
+                    }
+                    components={{ strong: <strong /> }}
+                  />
                 </li>
                 <li>
-                  Se lasci vuoto <strong>Nome</strong>, si usa il sito ricavato dall’URL.
+                  <Trans
+                    i18nKey={
+                      'Se lasci vuoto <strong>Nome</strong>, si usa il sito ricavato dall’URL.'
+                    }
+                    defaults={
+                      'Se lasci vuoto <strong>Nome</strong>, si usa il sito ricavato dall’URL.'
+                    }
+                    components={{ strong: <strong /> }}
+                  />
                 </li>
                 <li>
-                  La riga <strong>ESEMPIO</strong> e le righe che iniziano con <code>#</code>{' '}
-                  (istruzioni) vengono ignorate.
+                  <Trans
+                    i18nKey={
+                      'La riga <strong>ESEMPIO</strong> e le righe che iniziano con <code>#</code> (istruzioni) vengono ignorate.'
+                    }
+                    defaults={
+                      'La riga <strong>ESEMPIO</strong> e le righe che iniziano con <code>#</code> (istruzioni) vengono ignorate.'
+                    }
+                    components={{ strong: <strong />, code: <code /> }}
+                  />
                 </li>
               </ul>
               <div className="template-actions">
                 <button
                   className="btn"
                   onClick={openTemplate}
-                  data-tip="Apre subito il modello come file Excel (.xlsx), con le colonne già separate, senza scegliere dove salvarlo. Il file temporaneo si cancella alla chiusura dell’app."
+                  data-tip={t(
+                    'Apre subito il modello come file Excel (.xlsx), con le colonne già separate, senza scegliere dove salvarlo. Il file temporaneo si cancella alla chiusura dell’app.',
+                  )}
                 >
-                  Apri modello con Excel
+                  {t('Apri modello con Excel')}
                 </button>
                 <button
                   className="btn"
                   onClick={template}
-                  data-tip="Salva sul PC un file CSV già pronto, con istruzioni e una riga di esempio, da compilare e poi importare"
+                  data-tip={t(
+                    'Salva sul PC un file CSV già pronto, con istruzioni e una riga di esempio, da compilare e poi importare',
+                  )}
                 >
-                  Scarica modello CSV
+                  {t('Scarica modello CSV')}
                 </button>
               </div>
             </section>
@@ -236,64 +287,101 @@ export default function ImportDialog({
         ) : (
           <>
             <p>
-              <strong>{preview.fileName}</strong>: {preview.total} righe lette.
+              <Trans
+                i18nKey="<strong>{{file}}</strong>: {{n}} righe lette."
+                values={{ file: preview.fileName, n: preview.total }}
+                components={{ strong: <strong /> }}
+              />
             </p>
             <ul>
               <li>
-                <strong>{preview.toImport}</strong> da importare
+                <Trans
+                  i18nKey="<strong>{{n}}</strong> da importare"
+                  values={{ n: preview.toImport }}
+                  components={{ strong: <strong /> }}
+                />
               </li>
-              <li>{preview.duplicates} già presenti (stesso sito, username e password): saltate</li>
-              <li>{preview.rejected.length} non importabili</li>
+              <li>
+                <Trans
+                  i18nKey={
+                    '{{duplicates}} già presenti (stesso sito, username e password): saltate'
+                  }
+                  defaults={
+                    '{{duplicates}} già presenti (stesso sito, username e password): saltate'
+                  }
+                  values={{ duplicates: preview.duplicates }}
+                />
+              </li>
+              <li>
+                <Trans
+                  i18nKey={'{{length}} non importabili'}
+                  defaults={'{{length}} non importabili'}
+                  values={{ length: preview.rejected.length }}
+                />
+              </li>
             </ul>
             {preview.rejected.length > 0 && (
-              <ul className="rejected-list" aria-label="Righe non importabili">
+              <ul className="rejected-list" aria-label={t('Righe non importabili')}>
                 {preview.rejected.map((r) => (
                   <li key={r.line}>
-                    riga {r.line}: {r.reason}
+                    <Trans
+                      i18nKey={'riga {{line}}: {{reason}}'}
+                      defaults={'riga {{line}}: {{reason}}'}
+                      values={{ line: r.line, reason: r.reason }}
+                    />
                   </li>
                 ))}
               </ul>
             )}
             {preview.reportRows > 0 && (
               <p className="muted small-text">
-                Il numero di riga è quello del file (in Excel, il numero a sinistra). Scarica il
-                report per avere l&apos;elenco completo con cosa correggere.
+                {t(
+                  "Il numero di riga è quello del file (in Excel, il numero a sinistra). Scarica il report per avere l'elenco completo con cosa correggere.",
+                )}
               </p>
             )}
             <fieldset className="radio-row">
-              <legend className="label-like">Importa come</legend>
-              <label data-tip="Ogni riga diventa un normale accesso a un sito: username e password">
+              <legend className="label-like">{t('Importa come')}</legend>
+              <label
+                data-tip={t('Ogni riga diventa un normale accesso a un sito: username e password')}
+              >
                 <input
                   type="radio"
                   name="imp-type"
                   checked={type === 'login'}
                   onChange={() => setType('login')}
                 />
-                Accesso a un sito
+                {t('Accesso a un sito')}
               </label>
-              <label data-tip="Ogni riga diventa una voce “Credenziali multiple”: poi potrai aggiungere PIN, codice utente e codice seriale">
+              <label
+                data-tip={t(
+                  'Ogni riga diventa una voce “Credenziali multiple”: poi potrai aggiungere PIN, codice utente e codice seriale',
+                )}
+              >
                 <input
                   type="radio"
                   name="imp-type"
                   checked={type === 'credenziali_multiple'}
                   onChange={() => setType('credenziali_multiple')}
                 />
-                Credenziali multiple (PIN e codici si aggiungono dopo)
+                {t('Credenziali multiple (PIN e codici si aggiungono dopo)')}
               </label>
             </fieldset>
             {error && <p className="error">{error}</p>}
             {info && <p className="muted">{info}</p>}
             <div className="row end">
-              {reportButton('Scarica il report degli errori')}
+              {reportButton(t('Scarica il report degli errori'))}
               <button className="btn ghost" onClick={close} disabled={busy}>
-                Annulla
+                {t('Annulla')}
               </button>
               <button
                 className="btn primary"
                 onClick={confirm}
                 disabled={busy || preview.toImport === 0}
               >
-                Importa {preview.toImport} voci
+                {preview.toImport === 1
+                  ? t('Importa 1 voce')
+                  : t('Importa {{n}} voci', { n: preview.toImport })}
               </button>
             </div>
           </>

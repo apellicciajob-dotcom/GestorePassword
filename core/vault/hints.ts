@@ -2,6 +2,7 @@
  * Testi di aiuto (tooltip) per i tipi di voce e i loro campi. Separati dal registro dei tipi
  * perché sono solo interfaccia: nessuna logica di validazione dipende da qui.
  */
+import { tr } from '../i18n';
 import type { EntryType } from './types';
 
 export const TYPE_HINTS: Record<EntryType, string> = {
@@ -57,3 +58,11 @@ export const FIELD_HINTS: Record<EntryType, Record<string, string>> = {
 };
 
 export const NAME_HINT = 'Come vuoi chiamare questa voce: è il nome che vedrai nell’elenco.';
+
+/** Versioni tradotte (lingua corrente): usare queste nell'interfaccia. */
+export const typeHint = (t: EntryType): string => tr(TYPE_HINTS[t]);
+export const fieldHint = (t: EntryType, key: string): string | undefined => {
+  const h = FIELD_HINTS[t][key];
+  return h === undefined ? undefined : tr(h);
+};
+export const nameHint = (): string => tr(NAME_HINT);

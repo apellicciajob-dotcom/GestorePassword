@@ -40,6 +40,9 @@ import {
   estimateStrength,
   lockVault,
   mergeSettings,
+  resolveLanguage,
+  tr,
+  setLanguage,
   newDeviceChallenge,
   safeSettings,
   sealVault,
@@ -55,6 +58,7 @@ import {
   type VaultEntry,
   type PasswordVerified,
   type SecondFactorProvider,
+  type LanguageState,
   type Settings,
   type UnlockedVault,
   type VaultData,
@@ -97,6 +101,8 @@ export interface VaultServiceOptions {
   /** Solo per i test: abbassa il costo di scrypt (comunque >= 2^15). */
   kdfN?: number;
   now?: () => number;
+  /** Lingua di Windows (es. "it-IT"): serve per la lingua "automatica". Predefinito: italiano. */
+  locale?: string;
 }
 
 const MIN_PASSWORD_LENGTH = 12;
@@ -131,8 +137,8 @@ export class VaultService {
   async getStatus(): Promise<VaultStatus> {
     const st = await this.o.secondFactor.getStatus();
     const secondFactor = st.available
-      ? { active: true, message: 'Secondo fattore attivo' }
-      : { active: false, message: 'Secondo fattore non attivo - Sicurezza ridotta' };
+      ? { active: true, message: tr('Secondo fattore attivo') }
+      : { active: false, message: tr('Secondo fattore non attivo - Sicurezza ridotta') };
     const phase = this.vault ? 'unlocked' : (await this.o.storage.read()) ? 'locked' : 'setup';
     return { phase, secondFactor };
   }
@@ -154,7 +160,7 @@ export class VaultService {
       await this.o.secondFactor.enroll();
       deviceSecret = await this.o.secondFactor.deriveSecret(
         deviceChallenge,
-        'Configura ApexVault Advance',
+        tr('Configura ApexVault Advance'),
       );
     }
     const data = emptyVaultData();
@@ -188,7 +194,7 @@ export class VaultService {
     if (typeof password !== 'string' || [...password].length < MIN_PASSWORD_LENGTH) {
       throw new AppError(
         'WEAK_PASSWORD',
-        `La master password deve avere almeno ${MIN_PASSWORD_LENGTH} caratteri.`,
+        tr('La master password deve avere almeno {{n}} caratteri.', { n: MIN_PASSWORD_LENGTH }),
       );
     }
     if (estimateStrength(password).bits < MIN_PASSWORD_BITS) {
@@ -204,7 +210,10 @@ export class VaultService {
   private guardAttempts(): void {
     const wait = Math.ceil((this.blockedUntil - this.now()) / 1000);
     if (wait > 0)
-      throw new AppError('RATE_LIMITED', `Troppi tentativi. Riprova tra ${wait} secondi.`);
+      throw new AppError(
+        'RATE_LIMITED',
+        tr('Troppi tentativi. Riprova tra {{n}} secondi.', { n: wait }),
+      );
   }
 
   private registerFailure(): void {
@@ -260,8 +269,34 @@ export class VaultService {
     } catch {
       this.settings = DEFAULT_SETTINGS; // impostazioni illeggibili: valori predefiniti
     }
+    this.applyLanguage();
     this.armLockTimer();
     this.applyShortcut(this.settings.lockShortcut);
+  }
+
+  /** Imposta la lingua dei messaggi del processo principale in base alle impostazioni. */
+  private applyLanguage(): void {
+    setLanguage(resolveLanguage(this.settings.language, this.o.locale ?? 'it'));
+  }
+
+  /**
+   * Lingua scelta e lingua effettiva. Si legge anche da bloccato (la lingua non è un dato sensibile), così le
+   * schermate di primo avvio e di sblocco sono già nella lingua giusta.
+   */
+  async getLanguage(): Promise<LanguageState> {
+    try {
+      this.settings = {
+        ...this.settings,
+        language: safeSettings(await this.o.settings?.load()).language,
+      };
+    } catch {
+      // impostazioni illeggibili: resta quella in uso
+    }
+    this.applyLanguage();
+    return {
+      setting: this.settings.language,
+      language: resolveLanguage(this.settings.language, this.o.locale ?? 'it'),
+    };
   }
 
   /** Sblocco: master password, poi (se il vault lo richiede) il secondo fattore del dispositivo. */
@@ -278,7 +313,7 @@ export class VaultService {
         }
         const secret = await this.o.secondFactor.deriveSecret(
           v1.deviceChallenge,
-          'Sblocca ApexVault Advance',
+          tr('Sblocca ApexVault Advance'),
         );
         await this.finishUnlock(await unlockWithDevice(v1, secret));
       } else {
@@ -365,7 +400,10 @@ export class VaultService {
       const st = this.applyShortcut(next.lockShortcut);
       if (!st.registered && next.lockShortcut !== '') {
         this.applyShortcut(this.settings.lockShortcut);
-        throw new AppError('SHORTCUT_UNAVAILABLE', st.message ?? 'Scorciatoia non disponibile.');
+        throw new AppError(
+          'SHORTCUT_UNAVAILABLE',
+          st.message ?? tr('Scorciatoia non disponibile.'),
+        );
       }
     }
     try {
@@ -375,6 +413,7 @@ export class VaultService {
       throw e;
     }
     this.settings = next;
+    this.applyLanguage();
     this.armLockTimer();
     return { ...next };
   }
@@ -404,7 +443,10 @@ export class VaultService {
           registered: false,
           message:
             r.message ??
-            `La scorciatoia ${accelerator} è già usata da un'altra applicazione (o non è registrabile). Scegline un'altra nelle Impostazioni.`,
+            tr(
+              "La scorciatoia {{key}} è già usata da un'altra applicazione (o non è registrabile). Scegline un'altra nelle Impostazioni.",
+              { key: accelerator },
+            ),
         });
   }
 
@@ -685,7 +727,7 @@ export class VaultService {
       total: parsed.records.length + parsed.rejected.length,
       toImport: records.length,
       duplicates: duplicateItems.length,
-      rejected,
+      rejected: rejected.map((x) => ({ line: x.line, reason: tr(x.reason) })),
       reportRows: items.length,
     };
   }

@@ -4,6 +4,7 @@
  * valori sensibili di una voce arrivano uno alla volta, su richiesta esplicita (`revealField`, modifica).
  */
 import type { AuditReport } from './audit';
+import type { LanguageState } from './i18n';
 import type { Settings } from './settings';
 import type { EntryInput } from './vault/model';
 import type { EntryType } from './vault/types';
@@ -113,6 +114,8 @@ export interface VaultStatus {
 export interface VaultApi {
   getAppInfo(): Promise<{ version: string; platform: string }>;
   getStatus(): Promise<ApiResult<VaultStatus>>;
+  /** Lingua scelta e lingua effettiva: disponibile anche a vault bloccato. */
+  getLanguage(): Promise<ApiResult<LanguageState>>;
   /** Crea il vault in memoria e restituisce la recovery key: nulla è scritto su disco finché non si conferma. */
   beginSetup(password: string): Promise<ApiResult<{ recoveryKey: string }>>;
   /** Da chiamare dopo che l'utente ha salvato la recovery key: scrive il vault e lo sblocca. */

@@ -3,6 +3,7 @@ import type { EntrySummary } from '../../core/api';
 import { matchSite } from '../../core/sites';
 import { api, run } from '../lib/api';
 import DialogHead from './DialogHead';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Voci senza URL: propone l'URL dall'elenco locale (solo corrispondenze sicure, da controllare e
@@ -21,6 +22,7 @@ export default function MissingUrlDialog({
   onApplied: (n: number) => void;
   onError: (m: string) => void;
 }) {
+  const { t } = useTranslation();
   const rows = useMemo(() => entries.map((e) => ({ e, match: matchSite(e.name) })), [entries]);
   const proposals = rows.filter((r) => r.match);
   const [checked, setChecked] = useState<Set<string>>(() => new Set(proposals.map((r) => r.e.id)));
@@ -58,14 +60,17 @@ export default function MissingUrlDialog({
       >
         <DialogHead
           id="murl-title"
-          title={`Voci senza URL (${entries.length})`}
+          title={t('Voci senza URL ({{length}})', { length: entries.length })}
           onClose={onClose}
         />
         <p className="muted small-text">
           {proposals.length > 0
-            ? `Per ${proposals.length} voci l'elenco locale propone un sito: controlla e spunta quelle giuste. `
-            : 'Nessuna voce coincide con l’elenco locale. '}
-          Per le altre apri la voce per scrivere l&apos;URL, oppure cerca il sito sul web.
+            ? t(
+                "Per {{length}} voci l'elenco locale propone un sito: controlla e spunta quelle giuste. ",
+                { length: proposals.length },
+              )
+            : t('Nessuna voce coincide con l’elenco locale. ')}
+          {t("Per le altre apri la voce per scrivere l'URL, oppure cerca il sito sul web.")}
         </p>
         <ul className="murl-list">
           {rows.map(({ e, match }) => (
@@ -89,25 +94,25 @@ export default function MissingUrlDialog({
               )}
               <span className="entry-text">
                 <strong>{e.name}</strong>
-                <small>{match ? match.url : 'nessuna proposta'}</small>
+                <small>{match ? match.url : t('nessuna proposta')}</small>
               </span>
               <button
                 className="btn small ghost"
                 onClick={() => onOpen(e.id)}
-                data-tip="Apre la voce per scrivere l’indirizzo a mano"
+                data-tip={t('Apre la voce per scrivere l’indirizzo a mano')}
               >
-                Apri
+                {t('Apri')}
               </button>
               {!match && (
                 <button
                   className="btn small ghost"
-                  data-tip="Apre il browser con una ricerca del nome, per trovare l’indirizzo"
+                  data-tip={t('Apre il browser con una ricerca del nome, per trovare l’indirizzo')}
                   onClick={async () => {
                     const r = await run(api.searchWeb(e.name));
                     if (r.error !== undefined) onError(r.error);
                   }}
                 >
-                  Cerca sul Web
+                  {t('Cerca sul Web')}
                 </button>
               )}
             </li>
@@ -115,15 +120,17 @@ export default function MissingUrlDialog({
         </ul>
         <div className="row end">
           <button className="btn ghost" onClick={onClose}>
-            Chiudi
+            {t('Chiudi')}
           </button>
           <button
             className="btn primary"
             onClick={apply}
             disabled={busy || checked.size === 0 || proposals.length === 0}
-            data-tip="Scrive nelle voci spuntate l’indirizzo proposto"
+            data-tip={t('Scrive nelle voci spuntate l’indirizzo proposto')}
           >
-            Applica {checked.size} {checked.size === 1 ? 'proposta' : 'proposte'}
+            {checked.size === 1
+              ? t('Applica 1 proposta')
+              : t('Applica {{n}} proposte', { n: checked.size })}
           </button>
         </div>
       </div>

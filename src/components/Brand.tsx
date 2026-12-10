@@ -1,5 +1,6 @@
-/** Marchio dell'app: scudo con la A di Apex e nome. */
+import { useTranslation } from 'react-i18next'; /** Marchio dell'app: scudo con la A di Apex e nome. */
 export default function Brand({ large = false }: { large?: boolean }) {
+  const { t } = useTranslation();
   const size = large ? 44 : 26;
   return (
     <span className={`brand ${large ? 'large' : ''}`}>
@@ -20,8 +21,8 @@ export default function Brand({ large = false }: { large?: boolean }) {
           strokeLinejoin="round"
         />
       </svg>
-      {!large && <span className="brand-name">ApexVault Advance</span>}
-      <span className="version" data-tip="Versione dell’app installata">
+      {!large && <span className="brand-name">{t('ApexVault Advance')}</span>}
+      <span className="version" data-tip={t('Versione dell’app installata')}>
         v{__APP_VERSION__}
       </span>
     </span>

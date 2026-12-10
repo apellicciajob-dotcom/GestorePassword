@@ -6,6 +6,7 @@
  * La versione 1 (solo "login" con campi fissi) viene migrata in memoria alla lettura.
  */
 import { VaultError } from '../crypto/errors';
+import { tr } from '../i18n';
 import { isIconKey } from '../icons';
 import { NAME_MAX, fieldDef, isEntryType, typeDef, type EntryType, type FieldDef } from './types';
 
@@ -163,14 +164,20 @@ function validDate(v: string): boolean {
 
 function normalizeField(def: FieldDef, raw: unknown): string {
   if (raw === undefined || raw === null) return '';
-  if (typeof raw !== 'string') throw bad(`${def.label}: valore non valido.`);
+  if (typeof raw !== 'string')
+    throw bad(tr('{{label}}: valore non valido.', { label: tr(def.label) }));
   if ([...raw].length > def.maxLength)
-    throw bad(`${def.label}: massimo ${def.maxLength} caratteri.`);
-  if (!def.multiline && /[\r\n]/.test(raw)) throw bad(`${def.label}: non può contenere a capo.`);
+    throw bad(
+      tr('{{label}}: massimo {{n}} caratteri.', { label: tr(def.label), n: def.maxLength }),
+    );
+  if (!def.multiline && /[\r\n]/.test(raw))
+    throw bad(tr('{{label}}: non può contenere a capo.', { label: tr(def.label) }));
   // I campi sensibili e multilinea si conservano così come sono (una password può iniziare con uno spazio).
   const value = def.secret || def.multiline ? raw : raw.trim();
   if (def.kind === 'date' && value !== '' && !validDate(value)) {
-    throw bad(`${def.label}: data non valida (usa il formato AAAA-MM-GG).`);
+    throw bad(
+      tr('{{label}}: data non valida (usa il formato AAAA-MM-GG).', { label: tr(def.label) }),
+    );
   }
   return value;
 }
@@ -180,25 +187,31 @@ export function normalizeInput(input: EntryInput): EntryInput {
   if (!input || typeof input !== 'object') throw bad('Dati non validi.');
   if (!isEntryType(input.type)) throw bad('Tipo di voce non valido.');
   const def = typeDef(input.type);
-  if (typeof input.name !== 'string') throw bad(`${def.nameLabel}: valore non valido.`);
+  if (typeof input.name !== 'string')
+    throw bad(tr('{{label}}: valore non valido.', { label: tr(def.nameLabel) }));
   const name = input.name.trim();
-  if (name === '') throw bad(`Campo obbligatorio: ${def.nameLabel}.`);
-  if ([...name].length > NAME_MAX) throw bad(`${def.nameLabel}: massimo ${NAME_MAX} caratteri.`);
+  if (name === '') throw bad(tr('Campo obbligatorio: {{label}}.', { label: tr(def.nameLabel) }));
+  if ([...name].length > NAME_MAX)
+    throw bad(tr('{{label}}: massimo {{n}} caratteri.', { label: tr(def.nameLabel), n: NAME_MAX }));
   const given = input.fields;
   if (!given || typeof given !== 'object' || Array.isArray(given)) throw bad('Campi non validi.');
   for (const key of Object.keys(given)) {
     if (!fieldDef(input.type, key))
-      throw bad(`Campo non previsto per questo tipo di voce: ${key}.`);
+      throw bad(tr('Campo non previsto per questo tipo di voce: {{key}}.', { key }));
   }
   const fields: Record<string, string> = {};
   for (const f of def.fields) {
     const value = normalizeField(f, given[f.key]);
-    if (f.required && value.trim() === '') throw bad(`Campo obbligatorio: ${f.label}.`);
+    if (f.required && value.trim() === '')
+      throw bad(tr('Campo obbligatorio: {{label}}.', { label: tr(f.label) }));
     if (value !== '') fields[f.key] = value;
   }
   if (def.requireOneOf && !def.requireOneOf.some((k) => (fields[k] ?? '') !== '')) {
-    const labels = def.requireOneOf.map((k) => fieldDef(input.type, k)?.label ?? k).join(', ');
-    throw bad(`Compila almeno uno tra: ${labels}.`);
+    const labels = def.requireOneOf
+      .map((k) => fieldDef(input.type, k)?.label ?? k)
+      .map((l) => tr(l))
+      .join(', ');
+    throw bad(tr('Compila almeno uno tra: {{labels}}.', { labels }));
   }
   if (input.icon !== undefined && !isIconKey(input.icon)) throw bad('Icona non valida.');
   return { type: input.type, name, ...(input.icon ? { icon: input.icon } : {}), fields };

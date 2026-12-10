@@ -10,6 +10,7 @@ const call = (channel: string, ...args: unknown[]) => ipcRenderer.invoke(channel
 const api: VaultApi = {
   getAppInfo: () => call('app:info'),
   getStatus: () => call('vault:status'),
+  getLanguage: () => call('app:language'),
   beginSetup: (password) => call('vault:beginSetup', password),
   confirmSetup: () => call('vault:confirmSetup'),
   cancelSetup: () => call('vault:cancelSetup'),

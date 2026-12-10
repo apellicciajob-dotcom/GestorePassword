@@ -4,8 +4,9 @@
  * alle 5 colonne: i valori che non hanno una colonna propria finiscono in Note come "Etichetta: valore".
  * Puro: nessun I/O.
  */
+import { tr } from './i18n';
 import { CSV_BOM, CSV_DELIMITER, csvCell } from './csv-cell';
-import { CSV_TEMPLATE_HEADERS } from './csv';
+import { templateHeaders } from './csv';
 import { typeDef, type EntryType } from './vault/types';
 import type { VaultEntry } from './vault/model';
 
@@ -38,7 +39,7 @@ export function toExportRow(e: Pick<VaultEntry, 'type' | 'name' | 'fields'>): Ex
   for (const f of def.fields) {
     const v = e.fields[f.key];
     if (!v || used.has(f.key) || f.key === 'note') continue;
-    note.push(`${f.label}: ${v}`);
+    note.push(`${tr(f.label)}: ${v}`);
   }
   return {
     name: e.name,
@@ -54,7 +55,7 @@ export function buildPlainCsv(
   entries: readonly Pick<VaultEntry, 'type' | 'name' | 'fields'>[],
 ): string {
   const lines = [
-    CSV_TEMPLATE_HEADERS.join(CSV_DELIMITER),
+    templateHeaders().join(CSV_DELIMITER),
     ...entries.map((e) => {
       const r = toExportRow(e);
       return [r.name, r.url, r.username, r.password, r.note].map(csvCell).join(CSV_DELIMITER);
