@@ -817,4 +817,23 @@ export const es: Catalog = {
   'URL aggiunto a 1 voce.': 'URL añadida a 1 entrada.',
   'URL aggiunto a {{n}} voci.': 'URL añadida a {{n}} entradas.',
   'dati non validi': 'datos no válidos',
+  'La nuova master password deve essere diversa da quella attuale.':
+    'La nueva contraseña maestra debe ser distinta de la actual.',
+  'Master password cambiata. I tuoi dati e la recovery key restano validi.':
+    'Contraseña maestra cambiada. Tus datos y la clave de recuperación siguen siendo válidos.',
+  'Cambia la master password': 'Cambiar la contraseña maestra',
+  'Serve la password attuale. I dati e la recovery key restano validi; i vecchi backup richiedono comunque la password con cui sono stati creati.':
+    'Hace falta la contraseña actual. Los datos y la clave de recuperación siguen siendo válidos; las copias de seguridad antiguas requieren la contraseña con la que se crearon.',
+  'Master password attuale': 'Contraseña maestra actual',
+  'La password con cui apri il vault adesso.': 'La contraseña con la que abres el vault ahora.',
+  'Nuova master password': 'Nueva contraseña maestra',
+  'Ripeti la nuova master password': 'Repite la nueva contraseña maestra',
+  'Cambia password': 'Cambiar contraseña',
+  'Cambia la password con cui apri il vault. Serve quella attuale; i dati restano intatti.':
+    'Cambia la contraseña con la que abres el vault. Hace falta la actual; los datos quedan intactos.',
+  'Apre la finestra per scegliere una nuova master password':
+    'Abre la ventana para elegir una nueva contraseña maestra',
+  'Cambia master password…': 'Cambiar contraseña maestra…',
+  'Master password attuale errata: non è stato cambiato nulla.':
+    'La contraseña maestra actual es incorrecta: no se ha cambiado nada.',
 };

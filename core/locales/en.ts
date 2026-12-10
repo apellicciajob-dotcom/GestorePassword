@@ -806,4 +806,23 @@ export const en: Catalog = {
   'URL aggiunto a 1 voce.': 'URL added to 1 entry.',
   'URL aggiunto a {{n}} voci.': 'URL added to {{n}} entries.',
   'dati non validi': 'invalid data',
+  'La nuova master password deve essere diversa da quella attuale.':
+    'The new master password must be different from the current one.',
+  'Master password cambiata. I tuoi dati e la recovery key restano validi.':
+    'Master password changed. Your data and recovery key remain valid.',
+  'Cambia la master password': 'Change the master password',
+  'Serve la password attuale. I dati e la recovery key restano validi; i vecchi backup richiedono comunque la password con cui sono stati creati.':
+    'The current password is required. Your data and recovery key remain valid; old backups still need the password they were created with.',
+  'Master password attuale': 'Current master password',
+  'La password con cui apri il vault adesso.': 'The password you use to open the vault now.',
+  'Nuova master password': 'New master password',
+  'Ripeti la nuova master password': 'Repeat the new master password',
+  'Cambia password': 'Change password',
+  'Cambia la password con cui apri il vault. Serve quella attuale; i dati restano intatti.':
+    'Changes the password you use to open the vault. The current one is required; your data stays intact.',
+  'Apre la finestra per scegliere una nuova master password':
+    'Opens the window to choose a new master password',
+  'Cambia master password…': 'Change master password…',
+  'Master password attuale errata: non è stato cambiato nulla.':
+    'Current master password is wrong: nothing was changed.',
 };

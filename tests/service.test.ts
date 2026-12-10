@@ -263,3 +263,44 @@ describe('VaultService: appunti', () => {
     expect(ctx.clipboard.text).toBe('');
   });
 });
+
+describe('VaultService: cambio della master password', () => {
+  const NEW_PW = 'Totally-Different-Phrase-2027#';
+
+  it('con la vecchia password giusta cambia la password e conserva i dati', async () => {
+    const ctx = await ready();
+    await ctx.svc.addEntry(entry);
+    await ctx.svc.changeMasterPassword(PW, NEW_PW);
+    ctx.svc.lock();
+    await expect(ctx.svc.unlock(PW)).rejects.toMatchObject({ code: 'BAD_PASSWORD' });
+    await ctx.svc.unlock(NEW_PW);
+    expect(ctx.svc.listEntries().map((e) => e.name)).toEqual(['Gmail']);
+  });
+
+  it('rifiuta la vecchia password sbagliata senza toccare il file', async () => {
+    const ctx = await ready();
+    const before = new Uint8Array(ctx.storage.bytes!);
+    await expect(ctx.svc.changeMasterPassword('sbagliata-sbagliata', NEW_PW)).rejects.toMatchObject(
+      { code: 'BAD_PASSWORD' },
+    );
+    expect(Buffer.from(ctx.storage.bytes!).equals(Buffer.from(before))).toBe(true);
+  });
+
+  it('rifiuta una nuova password debole o uguale alla vecchia', async () => {
+    const ctx = await ready();
+    await expect(ctx.svc.changeMasterPassword(PW, 'corta')).rejects.toMatchObject({
+      code: 'WEAK_PASSWORD',
+    });
+    await expect(ctx.svc.changeMasterPassword(PW, PW)).rejects.toMatchObject({
+      code: 'INVALID_INPUT',
+    });
+  });
+
+  it('serve il vault sbloccato', async () => {
+    const ctx = await ready();
+    ctx.svc.lock();
+    await expect(ctx.svc.changeMasterPassword(PW, NEW_PW)).rejects.toMatchObject({
+      code: 'LOCKED',
+    });
+  });
+});

@@ -19,7 +19,10 @@ const CALLS = new Set(['t', 'tr', 'bad', 'msg']);
 const BAD_FILES = new Set(['core/vault/model.ts', 'core/generator.ts', 'core/passphrase.ts']);
 const REASON_FILES = new Set(['core/csv.ts', 'electron/vault-service.ts']);
 /** Testi tradotti che il codice non passa a t()/tr() con un letterale (es. scelti con una condizione). */
-const EXTRA_KEYS = ['dati non validi'];
+const EXTRA_KEYS = [
+  'dati non validi',
+  'Master password attuale errata: non è stato cambiato nulla.',
+];
 const ERR_CLASSES = new Set(['AppError', 'VaultError']);
 
 function walk(dir, out = []) {

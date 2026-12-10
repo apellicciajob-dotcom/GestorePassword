@@ -134,6 +134,13 @@ export function registerIpc(
     );
     return { saved: location !== null, location: location ?? undefined, entries };
   });
+  handle('vault:changePassword', async (oldPassword: unknown, newPassword: unknown) => {
+    await service.changeMasterPassword(
+      str(oldPassword, 'Password', 1000),
+      str(newPassword, 'Password', 1000),
+    );
+    return null;
+  });
   handle('export:plainCsv', async (password: unknown) => {
     const { text, count } = await service.exportPlainCsv(str(password, 'Password', 1000));
     const saved = await files.saveCsv(

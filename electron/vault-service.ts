@@ -46,6 +46,7 @@ import {
   newDeviceChallenge,
   safeSettings,
   sealVault,
+  changePassword,
   unlockWithDevice,
   unlockWithRecoveryKey,
   updatedEntry,
@@ -827,7 +828,10 @@ export class VaultService {
   // ---------- backup cifrato ----------
 
   /** Controlla la master password con il vault già sbloccato (stessa protezione contro i tentativi dello sblocco). */
-  private async verifyCurrentPassword(password: string): Promise<void> {
+  private async verifyCurrentPassword(
+    password: string,
+    badMessage = 'Master password errata: il backup non è stato creato.',
+  ): Promise<void> {
     this.guardAttempts();
     const bytes = await this.o.storage.read();
     if (!bytes) throw new AppError('WRONG_STATE', 'Nessun vault.');
@@ -837,10 +841,32 @@ export class VaultService {
     } catch (e) {
       if (e instanceof VaultError && e.code === 'BAD_PASSWORD') {
         this.registerFailure();
-        throw new AppError('BAD_PASSWORD', 'Master password errata: il backup non è stato creato.');
+        throw new AppError('BAD_PASSWORD', badMessage);
       }
       throw e;
     }
+  }
+
+  /**
+   * Cambia la master password: chiede quella attuale (con la protezione contro i tentativi) e valida la nuova
+   * come in fase di creazione. Dati e recovery key restano validi; prima si conserva una copia del file attuale.
+   */
+  async changeMasterPassword(oldPassword: string, newPassword: string): Promise<void> {
+    const { vault } = this.requireUnlocked();
+    await this.verifyCurrentPassword(
+      oldPassword,
+      'Master password attuale errata: non è stato cambiato nulla.',
+    );
+    this.checkMasterPassword(newPassword);
+    if (newPassword === oldPassword) {
+      throw new AppError(
+        'INVALID_INPUT',
+        'La nuova master password deve essere diversa da quella attuale.',
+      );
+    }
+    await this.o.storage.snapshot?.('prima-cambio-password');
+    const bytes = await changePassword(vault, newPassword, this.o.kdfN);
+    await this.o.storage.write(bytes);
   }
 
   /** Nome file proposto: ApexVault-Backup-AAAA-MM-GG.vpbackup (data locale). */

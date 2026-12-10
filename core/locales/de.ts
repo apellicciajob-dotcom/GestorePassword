@@ -820,4 +820,23 @@ export const de: Catalog = {
   'URL aggiunto a 1 voce.': 'URL zu 1 Eintrag hinzugefügt.',
   'URL aggiunto a {{n}} voci.': 'URL zu {{n}} Einträgen hinzugefügt.',
   'dati non validi': 'ungültige Daten',
+  'La nuova master password deve essere diversa da quella attuale.':
+    'Das neue Master-Passwort muss sich vom aktuellen unterscheiden.',
+  'Master password cambiata. I tuoi dati e la recovery key restano validi.':
+    'Master-Passwort geändert. Ihre Daten und der Wiederherstellungsschlüssel bleiben gültig.',
+  'Cambia la master password': 'Master-Passwort ändern',
+  'Serve la password attuale. I dati e la recovery key restano validi; i vecchi backup richiedono comunque la password con cui sono stati creati.':
+    'Das aktuelle Passwort ist erforderlich. Ihre Daten und der Wiederherstellungsschlüssel bleiben gültig; alte Backups benötigen weiterhin das Passwort, mit dem sie erstellt wurden.',
+  'Master password attuale': 'Aktuelles Master-Passwort',
+  'La password con cui apri il vault adesso.': 'Das Passwort, mit dem Sie den Tresor jetzt öffnen.',
+  'Nuova master password': 'Neues Master-Passwort',
+  'Ripeti la nuova master password': 'Neues Master-Passwort wiederholen',
+  'Cambia password': 'Passwort ändern',
+  'Cambia la password con cui apri il vault. Serve quella attuale; i dati restano intatti.':
+    'Ändert das Passwort, mit dem Sie den Tresor öffnen. Das aktuelle wird benötigt; Ihre Daten bleiben unverändert.',
+  'Apre la finestra per scegliere una nuova master password':
+    'Öffnet das Fenster zur Wahl eines neuen Master-Passworts',
+  'Cambia master password…': 'Master-Passwort ändern …',
+  'Master password attuale errata: non è stato cambiato nulla.':
+    'Das aktuelle Master-Passwort ist falsch: Es wurde nichts geändert.',
 };

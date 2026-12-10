@@ -820,4 +820,24 @@ export const fr: Catalog = {
   'URL aggiunto a 1 voce.': 'URL ajoutée à 1 entrée.',
   'URL aggiunto a {{n}} voci.': 'URL ajoutée à {{n}} entrées.',
   'dati non validi': 'données non valides',
+  'La nuova master password deve essere diversa da quella attuale.':
+    "Le nouveau mot de passe principal doit être différent de l'actuel.",
+  'Master password cambiata. I tuoi dati e la recovery key restano validi.':
+    'Mot de passe principal modifié. Vos données et la clé de récupération restent valides.',
+  'Cambia la master password': 'Changer le mot de passe principal',
+  'Serve la password attuale. I dati e la recovery key restano validi; i vecchi backup richiedono comunque la password con cui sono stati creati.':
+    'Le mot de passe actuel est requis. Vos données et la clé de récupération restent valides ; les anciennes sauvegardes nécessitent toujours le mot de passe avec lequel elles ont été créées.',
+  'Master password attuale': 'Mot de passe principal actuel',
+  'La password con cui apri il vault adesso.':
+    'Le mot de passe avec lequel vous ouvrez le coffre actuellement.',
+  'Nuova master password': 'Nouveau mot de passe principal',
+  'Ripeti la nuova master password': 'Répétez le nouveau mot de passe principal',
+  'Cambia password': 'Changer le mot de passe',
+  'Cambia la password con cui apri il vault. Serve quella attuale; i dati restano intatti.':
+    'Change le mot de passe avec lequel vous ouvrez le coffre. Le mot de passe actuel est requis ; vos données restent intactes.',
+  'Apre la finestra per scegliere una nuova master password':
+    'Ouvre la fenêtre pour choisir un nouveau mot de passe principal',
+  'Cambia master password…': 'Changer le mot de passe principal…',
+  'Master password attuale errata: non è stato cambiato nulla.':
+    "Le mot de passe principal actuel est incorrect : rien n'a été modifié.",
 };

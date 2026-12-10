@@ -31,6 +31,8 @@ const api: VaultApi = {
   saveImportReport: () => call('import:saveReport'),
   saveCsvTemplate: () => call('import:template'),
   openCsvTemplate: () => call('import:openTemplate'),
+  changeMasterPassword: (oldPassword, newPassword) =>
+    call('vault:changePassword', oldPassword, newPassword),
   exportPlainCsv: (password) => call('export:plainCsv', password),
   pickBackupFolder: () => call('settings:pickBackupDir'),
   exportBackup: (password) => call('backup:export', password),
