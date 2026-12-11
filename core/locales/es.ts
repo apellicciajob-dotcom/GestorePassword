@@ -868,4 +868,5 @@ export const es: Catalog = {
     'Versión {{version}}. El vault se bloqueará y se volverá a abrir con la contraseña maestra.',
   'Riavvia e installa': 'Reiniciar e instalar',
   'Più tardi': 'Más tarde',
+  'Versione {{version}} · test aggiornamento': 'Versión {{version}} · prueba de actualización',
 };

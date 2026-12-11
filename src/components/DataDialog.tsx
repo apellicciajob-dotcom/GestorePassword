@@ -142,6 +142,9 @@ export default function DataDialog({
             ))}
           </Section>
         ))}
+        <p className="muted small" data-testid="version-note">
+          {t('Versione {{version}} · test aggiornamento', { version: __APP_VERSION__ })}
+        </p>
         <div className="row end">
           <button className="btn ghost" onClick={onClose}>
             {t('Chiudi')}
