@@ -10,6 +10,11 @@ files:
   - native/win-hello/build/Release/*.node
   - package.json
 asar: true
+# Aggiornamenti automatici: electron-builder crea latest.yml, electron-updater lo legge dalla Release.
+publish:
+  provider: github
+  owner: apellicciajob-dotcom
+  repo: GestorePassword
 win:
   target:
     - target: nsis

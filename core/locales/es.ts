@@ -861,4 +861,11 @@ export const es: Catalog = {
   'Trascina per cambiare la larghezza della lista': 'Arrastra para cambiar el ancho de la lista',
   'Trascina per allargare o restringere la lista (doppio clic: larghezza standard)':
     'Arrastra para ensanchar o estrechar la lista (doble clic: ancho estándar)',
+  'Aggiornamento disponibile': 'Actualización disponible',
+  'È disponibile una nuova versione di ApexCore. Vuoi riavviare per installarla?':
+    'Hay una nueva versión de ApexCore disponible. ¿Quieres reiniciar para instalarla?',
+  'Versione {{version}}. Il vault verrà bloccato e riaperto con la master password.':
+    'Versión {{version}}. El vault se bloqueará y se volverá a abrir con la contraseña maestra.',
+  'Riavvia e installa': 'Reiniciar e instalar',
+  'Più tardi': 'Más tarde',
 };

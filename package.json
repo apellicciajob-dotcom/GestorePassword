@@ -1,7 +1,7 @@
 {
   "name": "apexcore-password-manager",
   "productName": "ApexCore Password Manager",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": "Gestore di password personale, locale e cifrato (MVP)",
   "private": true,
   "license": "UNLICENSED",
@@ -20,10 +20,11 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm run test",
-    "dist:win": "npm run build && electron-builder --win nsis"
+    "dist:win": "npm run build && electron-builder --win nsis --publish never"
   },
   "dependencies": {
     "@noble/hashes": "^2.5.0",
+    "electron-updater": "^6.8.11",
     "i18next": "^27.2.11",
     "node-addon-api": "^8.9.2",
     "react": "^19.3.1",

@@ -20,6 +20,7 @@ import { FileSettingsStore, getCredentialName, legacyUserDataDir } from './confi
 import { cleanTemplate, createFilePort } from './files';
 import { registerIpc, type SenderEvent } from './ipc';
 import { createSecondFactor } from './os-auth';
+import { setupAutoUpdate } from './updater';
 import { FileVaultStorage } from './storage/fileStorage';
 import { VaultService } from './vault-service';
 
@@ -194,6 +195,7 @@ if (!app.requestSingleInstanceLock()) {
     powerMonitor.on('lock-screen', () => service.lockAutomatically());
     powerMonitor.on('suspend', () => service.lockAutomatically());
     createWindow();
+    setupAutoUpdate(() => mainWindow);
     void service.preloadShortcut();
 
     app.on('activate', () => {

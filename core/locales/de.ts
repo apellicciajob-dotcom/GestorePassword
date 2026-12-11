@@ -864,4 +864,11 @@ export const de: Catalog = {
   'Trascina per cambiare la larghezza della lista': 'Ziehen, um die Breite der Liste zu ändern',
   'Trascina per allargare o restringere la lista (doppio clic: larghezza standard)':
     'Ziehen, um die Liste zu verbreitern oder zu verschmälern (Doppelklick: Standardbreite)',
+  'Aggiornamento disponibile': 'Update verfügbar',
+  'È disponibile una nuova versione di ApexCore. Vuoi riavviare per installarla?':
+    'Eine neue Version von ApexCore ist verfügbar. Möchtest du neu starten, um sie zu installieren?',
+  'Versione {{version}}. Il vault verrà bloccato e riaperto con la master password.':
+    'Version {{version}}. Der Tresor wird gesperrt und mit dem Master-Passwort wieder geöffnet.',
+  'Riavvia e installa': 'Neu starten und installieren',
+  'Più tardi': 'Später',
 };
