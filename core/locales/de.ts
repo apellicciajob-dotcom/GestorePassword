@@ -871,5 +871,4 @@ export const de: Catalog = {
     'Version {{version}}. Der Tresor wird gesperrt und mit dem Master-Passwort wieder geöffnet.',
   'Riavvia e installa': 'Neu starten und installieren',
   'Più tardi': 'Später',
-  'Versione {{version}} · test aggiornamento': 'Version {{version}} · Update-Test',
 };

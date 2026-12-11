@@ -873,5 +873,4 @@ export const fr: Catalog = {
     'Version {{version}}. Le coffre sera verrouillé puis rouvert avec le mot de passe principal.',
   'Riavvia e installa': 'Redémarrer et installer',
   'Più tardi': 'Plus tard',
-  'Versione {{version}} · test aggiornamento': 'Version {{version}} · test de mise à jour',
 };

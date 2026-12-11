@@ -857,5 +857,4 @@ export const en: Catalog = {
     'Version {{version}}. The vault will be locked and reopened with the master password.',
   'Riavvia e installa': 'Restart and install',
   'Più tardi': 'Later',
-  'Versione {{version}} · test aggiornamento': 'Version {{version}} · update test',
 };
