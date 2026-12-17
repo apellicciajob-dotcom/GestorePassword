@@ -44,7 +44,8 @@ let vaultService: VaultService | null = null;
 const dataDir = (): string => process.env.VAULT_DATA_DIR ?? app.getPath('userData');
 
 app.on('will-quit', () => {
-  globalShortcut.unregisterAll();
+  // La seconda istanza (lock già preso) esce prima che l'app sia pronta: globalShortcut non è ancora usabile.
+  if (app.isReady()) globalShortcut.unregisterAll();
   void cleanTemplate(); // il modello CSV temporaneo non deve restare in giro
 });
 
