@@ -3,9 +3,9 @@
 # ApexCore Password Manager
 
 Gestore di password personale (MVP): locale, cifrato a riposo. Electron + React + TypeScript.
-Nessun backend, nessun cloud. GitHub è usato solo come repository del codice; il NAS solo per backup manuali.
+Nessun backend, nessun cloud. GitHub è usato come repository del codice e per le Release (da cui l'app controlla gli aggiornamenti); il NAS solo per backup manuali.
 
-> **Stato:** Fasi 0-9 (scheletro, sblocco, vault con ricerca, generatore, blocco automatico, tipi di voce, cestino, icone, scadenze, CSV, backup cifrato, passphrase, audit, scorciatoia di blocco, installer).
+> **Stato:** versione 0.2.9. Fasi 0-9 (scheletro, sblocco, vault con ricerca, generatore, blocco automatico, tipi di voce, cestino, icone, scadenze, CSV, backup cifrato, passphrase, audit, scorciatoia di blocco, installer) più le evoluzioni elencate in «Dopo la fase 9» (5 lingue, cambio master password, nuova grafica, ricerca per campo, aggiornamenti automatici).
 > Piattaforma attuale: **solo Windows**. macOS e Android sono rimandati.
 
 ## 📸 Schermate
@@ -43,15 +43,15 @@ L'architettura prevede due fattori all'apertura (master password + verifica del 
 
 ## Comandi
 
-| Comando                | Effetto                                                  |
-| ---------------------- | -------------------------------------------------------- |
-| `npm install`          | Installa le dipendenze                                   |
-| `npm run dev`          | Sviluppo (Vite + Electron)                               |
-| `npm run build`        | Compila renderer (`dist/`) e main (`dist-electron/`)     |
-| `npm start`            | Build e avvio dell'app compilata                         |
-| `npm run check`        | Typecheck + lint + test                                  |
-| `npm run build:native` | Compila l'addon Windows Hello (richiede Build Tools C++) |
-| `npm run dist:win`     | Installer Windows (`release/`), build locale             |
+| Comando                | Effetto                                                        |
+| ---------------------- | -------------------------------------------------------------- |
+| `npm install`          | Installa le dipendenze                                         |
+| `npm run dev`          | Sviluppo (Vite + Electron)                                     |
+| `npm run build`        | Compila renderer (`dist/`) e main (`dist-electron/`)           |
+| `npm start`            | Build e avvio dell'app compilata                               |
+| `npm run check`        | Typecheck + lint + test                                        |
+| `npm run build:native` | Compila l'addon Windows Hello (richiede Build Tools C++)       |
+| `npm run dist:win`     | Installer Windows (`release/`), build locale, senza pubblicare |
 
 Se `npm install` non scarica il binario di Electron: `node node_modules/electron/install.js`.
 
@@ -94,9 +94,10 @@ convalida degli argomenti. `Math.random()` è vietato dal lint: solo CSPRNG.
 ## Struttura
 
 - `core/` logica indipendente dalla piattaforma (crittografia, modello del vault, porte/interfacce): niente Node/Electron
-- `electron/` processo main (servizio vault, IPC, storage su file, adapter del secondo fattore)
+- `electron/` processo main (servizio vault, IPC, storage su file, adapter del secondo fattore, `updater.ts` per gli aggiornamenti automatici)
 - `native/win-hello/` addon nativo Windows Hello (C++/WinRT, N-API)
-- `src/` interfaccia React (`components/`, `screens/`, `lib/`, `styles/`)
+- `src/` interfaccia React (`components/`, `screens/`, `lib/`, `styles/`, `assets/` con i loghi usati dall'interfaccia)
+- `assets/` icona e logo sorgente (`logo-icon.ico`, `logo-header.png`); `docs/screenshots/` schermate dei README
 - `tests/` test automatici
 
 ## Architettura multipiattaforma (predisposizione Android)
@@ -157,7 +158,7 @@ Dal pulsante "Dati":
   tentativi dello sblocco), poi apre la finestra di salvataggio di Windows: scegli tu cartella e nome, anche un disco di
   rete o il NAS. Il file `.vpbackup` contiene tutto il vault (cestino compreso), cifrato con scrypt (N=2^17) e
   AES-256-GCM; intestazione e parametri sono autenticati. Viene scritto in un file temporaneo, riletto e confrontato,
-  poi rinominato: un errore di rete non lascia un backup a metà.
+  poi rinominato: un errore di rete non lascia un backup a metà. Il nome proposto è `ApexCore-Backup-AAAA-MM-GG-HHmm.vpbackup`; i vecchi `ApexVault-Backup-*` si ripristinano ancora.
 - **Il backup è indipendente dal vault:** per aprirlo serve solo la sua password (quella della master al momento
   dell'esportazione), non il secondo fattore né il file `vault.enc`. Se cambi la master password, i vecchi backup
   richiedono la vecchia.
@@ -206,6 +207,20 @@ qualsiasi programma, senza npm né terminale.
   modalità ridotta, segnalata dal badge in alto.
 - L'icona è in `assets/logo-icon.ico` (e `assets/logo-header.png` per l’intestazione); `release/` non è versionata.
 
+## Aggiornamenti automatici
+
+All'avvio (dopo 5 secondi) e poi ogni 6 ore l'app (`electron/updater.ts`, `electron-updater`) controlla le Release di
+GitHub. Se c'è una versione più nuova la scarica in background e, a download finito, chiede con una finestra nativa se
+riavviare per installarla ("Più tardi" la rimanda a dopo). Il file è verificato con l'hash SHA-512 di `latest.yml`; non
+viene inviato nessun dato dell'utente ed è l'unica richiesta di rete dell'app. Eventi ed errori vanno in
+`aggiornamenti.log` nella cartella dati. L'installer non è firmato e non c'è `publisherName`, quindi la verifica della
+firma di Windows non interviene. Non esiste ancora un'impostazione per disattivare il controllo.
+
+**Pubblicare una versione:** `npm version X.Y.Z --no-git-tag-version`, `npm run check`, `npm run dist:win`, poi la
+Release di GitHub con **tre** file: installer, `.blockmap` e `latest.yml` (senza `latest.yml` le app installate non
+vedono l'aggiornamento). Il blocco `publish` di `electron-builder.yml` punta a questo repository. Il progetto vive in
+`C:\Progetti-App\PasswordManager`: la build non dipende dal percorso.
+
 ## Stato delle fasi
 
 | Fase | Contenuto                                                                                                                                          | Stato                               |
@@ -220,6 +235,20 @@ qualsiasi programma, senza npm né terminale.
 | 7    | Esportazione cifrata (.vpbackup) e ripristino da backup                                                                                            | fatta                               |
 | 8    | Generatore di passphrase, audit delle password, scorciatoia globale di blocco                                                                      | fatta                               |
 | 9    | Packaging installer Windows                                                                                                                        | fatta                               |
+
+## Dopo la fase 9
+
+| Versione | Novità                                                                                                                    |
+| -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 0.1.7    | 5 lingue (it, en, es, fr, de) con selettore nelle Impostazioni; README in inglese                                         |
+| 0.1.8    | Cambio della master password dalle Impostazioni                                                                           |
+| 0.1.9    | Nuovo nome ApexCore Password Manager (la cartella dati `VaultPersonale` non cambia)                                       |
+| 0.2.0    | Impostazioni a sezioni con salvataggio automatico                                                                         |
+| 0.2.1-2  | Nuova identità visiva: palette blu, nuovo logo e icona, intestazione con logo completo                                    |
+| 0.2.3-4  | Ricerca per campo (tutti, nome, username, URL), filtri a pillole su più righe, nomi lunghi a capo, lista ridimensionabile |
+| 0.2.5    | Logo completo per sfondo chiaro nelle schermate di sblocco e primo avvio                                                  |
+| 0.2.6-8  | Aggiornamenti automatici con electron-updater, log degli aggiornamenti                                                    |
+| 0.2.9    | Corretto l'errore all'apertura di una seconda istanza (`globalShortcut` prima che l'app sia pronta)                       |
 
 ## Da fare in futuro
 
